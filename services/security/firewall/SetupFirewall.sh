@@ -234,11 +234,17 @@ do
         elif [ "${step_exit}" -ne 0 ]
         then
                 /bin/echo "Error: ${fw_step} failed with exit code ${step_exit}." >&2
-                exit 1
+                failed="1"
         fi
 done
 
 "${firewall_dir}/ReloadFirewall.sh" "${updated}"
 
-exit 0
+if [ "${failed}" -eq 1 ]
+then
+        /bin/echo "Error: Seting up firewall failed at least one step." >&2
+        exit 1
+else
+        exit 0
+fi
 
