@@ -1,11 +1,15 @@
 #!/bin/sh
-######################################################################################
-# Author : Peter Winter
-# Date   : 11/08/2021
-# Description:This will monitor whether cron is loading and loadable or not
-#######################################################################################
+#: Name:        MonitorCron.sh
+#: Purpose:     This will monitor whether cron is loading and loadable or not
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       MonitorCron.sh [options]
+#:              MonitorCron.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,13 +19,21 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-########################################################################################
-########################################################################################
-#set -x
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-/usr/bin/crontab -l >/dev/null
-if ( [ "$?" != "0" ] )
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
+"${CRONTAB}" -l >/dev/null
+if [ "$?" != "0" ]
 then
 	${HOME}/services/email/SendEmail.sh "CRON COULD NOT BE LOADED" "Something must br wrong, cron is not loading which is a big problem I will reboot" "ERROR"
 	${HOME}/utilities/housekeeping/ShutdownThisAutoscaler.sh "reboot"

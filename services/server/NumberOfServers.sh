@@ -2,27 +2,23 @@
 #: Name:        NumberOfServers.sh
 #: Purpose:     Routes active server instance count queries by server type/label to the active cloud provider driver.
 #: Author:      Peter Winter
-#: Date:        26/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       NumberOfServers.sh <server_type>
 #:              NumberOfServers.sh [-h|--help]
-#:
-#: Parameters:
-#:   $1         [Required] Server type prefix or unique machine label (e.g., ws-lon1-prod)
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat and exported
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/utilities/config/ExtractConfigValue.sh
-#:   - ${HOME}/services/server/<cloudhost>/NumberOfServers.sh
-#:   - External binaries: cat, echo, grep, cut
-#:
-#: Exit Codes:
-#:   0          Active server instance count resolved and printed cleanly
-#:   1          Missing /home/homedir.dat, missing argument, missing driver, or provider query failure
+#:              Parameters:
+#:              $1         [Required] Server type prefix or unique machine label (e.g., ws-lon1-prod)
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat and exported
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/utilities/config/ExtractConfigValue.sh
+#:              - ${HOME}/services/server/<cloudhost>/NumberOfServers.sh
+#:              - External binaries: cat, echo, grep, cut
+#:              Exit Codes:
+#:              0          Active server instance count resolved and printed cleanly
+#:              1          Missing /home/homedir.dat, missing argument, missing driver, or provider query failure
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -35,40 +31,38 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Wintersys Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-
-# Exit immediately if any command exits with a non-zero status
-#set -x
 set -e
 
 # Render self-extracting help documentation when -h or --help is supplied
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
+        "${GREP}" '^#:' "$0" | "${CUT}" -c 4-
         exit 0
 fi
 
 # Resolve the server toolkit root directory from /home/homedir.dat
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
         export HOME
 else
-        /bin/echo "Application root configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application root configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 if [ -z "${HOME}" ] || [ ! -d "${HOME}" ]
 then
-        /bin/echo "Error: Resolved HOME directory '${HOME}' is invalid." >&2
+        "${ECHO}" "Error: Resolved HOME directory '${HOME}' is invalid." >&2
         exit 1
 fi
 
 if [ -z "${1}" ]
 then
-        /bin/echo "Error: Server type argument is required." >&2
-        /bin/echo "Usage: ${0} <server_type>" >&2
+        "${ECHO}" "Error: Server type argument is required." >&2
+        "${ECHO}" "Usage: ${0} <server_type>" >&2
         exit 1
 fi
 
@@ -77,7 +71,7 @@ server_type="${1}"
 extract_script="${HOME}/utilities/config/ExtractConfigValue.sh"
 if [ ! -x "${extract_script}" ]
 then
-        /bin/echo "Error: ExtractConfigValue.sh missing or not executable at ${extract_script}" >&2
+        "${ECHO}" "Error: ExtractConfigValue.sh missing or not executable at ${extract_script}" >&2
         exit 1
 fi
 
@@ -87,7 +81,7 @@ set -e
 
 if [ -z "${CLOUDHOST}" ]
 then
-        /bin/echo "Error: Failed to retrieve CLOUDHOST configuration value." >&2
+        "${ECHO}" "Error: Failed to retrieve CLOUDHOST configuration value." >&2
         exit 1
 fi
 
@@ -95,21 +89,14 @@ script_path="${HOME}/services/server/${CLOUDHOST}/NumberOfServers.sh"
 
 if [ ! -f "${script_path}" ]
 then
-        /bin/echo "Error: Script not found at ${script_path}" >&2
+        "${ECHO}" "Error: Script not found at ${script_path}" >&2
         exit 1
 fi
 
 if [ ! -x "${script_path}" ]
 then
-        /bin/echo "Error: Script at ${script_path} is not executable." >&2
+        "${ECHO}" "Error: Script at ${script_path} is not executable." >&2
         exit 1
 fi
 
 exec "${script_path}" "${server_type}"
-
-
-
-
-
-
-

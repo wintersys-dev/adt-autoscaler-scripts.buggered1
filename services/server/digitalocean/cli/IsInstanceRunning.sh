@@ -1,11 +1,15 @@
 #!/bin/sh
-########################################################################################
-# Author : Peter Winter
-# Date   : 13/06/2016
-# Description : This script checks if an instance with a particular name/type is running
-########################################################################################
+#: Name:        IsInstanceRunning.sh
+#: Purpose:     Wintersys Agile Deployment Toolkit script (IsInstanceRunning.sh).
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       IsInstanceRunning.sh [options]
+#:              IsInstanceRunning.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,20 +19,26 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-########################################################################################
-########################################################################################
-#set -x
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-export HOME="`/bin/cat /home/homedir.dat`"
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
+export HOME="$(${CAT} /home/homedir.dat)"
 
 server_type="${1}"
 
-        if ( [ "`/usr/local/bin/doctl compute droplet list -o json | /usr/bin/jq -r '.[] | select (.name | contains("'${server_type}'")).status' 2>/dev/null`" = "active" ] )
+        if [ "$(/usr/local/bin/doctl compute droplet list -o json | ${JQ} -r '.[] | select (.name | contains("'${server_type}'")).status' 2>/dev/null)" = "active" ]
         then
-                /bin/echo "running"
+                "${ECHO}" "running"
         else
-                /bin/echo "not running"
+                "${ECHO}" "not running"
         fi
-
-

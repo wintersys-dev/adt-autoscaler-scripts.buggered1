@@ -1,11 +1,15 @@
 #!/bin/sh
-######################################################################################
-# Author : Peter Winter
-# Date   : 11/08/2021
-# Description: This will update the software
-#######################################################################################
+#: Name:        UpdateSoftware.sh
+#: Purpose:     This will update the software
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       UpdateSoftware.sh [options]
+#:              UpdateSoftware.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,24 +19,30 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-########################################################################################
-########################################################################################
-#set -x
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-BUILDOS="`${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDOS'`"
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
 
-if ( [ "`${HOME}/utilities/config/CheckConfigValue.sh BUILDOS:ubuntu`" = "1" ] || [ "`${HOME}/utilities/config/CheckConfigValue.sh BUILDOS:debian`" = "1" ] )
+BUILDOS="$(${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDOS')"
+
+if [ "$(${HOME}/utilities/config/CheckConfigValue.sh BUILDOS:ubuntu)" = "1" ] || [ "$(${HOME}/utilities/config/CheckConfigValue.sh BUILDOS:debian)" = "1" ]
 then
 	${HOME}/installation/UpdateAndUpgrade.sh ${BUILDOS}   
 fi
 
-for script in `/usr/bin/find ${HOME}/runtime/installedsoftware/ -name "*.sh" -print | /usr/bin/awk -F'/' '{print $NF}'`
+for script in $("${FIND}" ${HOME}/runtime/installedsoftware/ -name "*.sh" -print | "${AWK}" -F'/' '{print $NF}')
 do
 	/bin/sh ${HOME}/installation/${script} ${BUILDOS}
 done
 
 
-/usr/sbin/shutdown -r now
-
-
+"${SHUTDOWN}" -r now

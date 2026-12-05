@@ -1,12 +1,16 @@
 #!/bin/sh
-######################################################################################
-# Author : Peter Winter
-# Date   : 11/08/2021
-# Description: This script will scan your filesystem for viruses this can help protect
-# windows users in some circumstances
-#######################################################################################
+#: Name:        VirusScan.sh
+#: Purpose:     This script will scan your filesystem for viruses this can help protect
+#:              windows users in some circumstances
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       VirusScan.sh
+#:              VirusScan.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -16,35 +20,46 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-########################################################################################
-########################################################################################
-#set -x
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
 
-/usr/bin/freshclam
-
-if ( [ "$?" != "0" ] )
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-  ${HOME}/services/email/SendEmail.sh "TROUBLE UPDATING VIRUS DATABASE" "Failed to update the virus database successfully" "ERROR"
+	grep '^#:' "$0" | cut -c 4-
+	exit 0
 fi
 
-if ( [ ! -d ${HOME}/runtime/virus_report ] )
+if [ -z "${HOME}" ] && [ -r /home/homedir.dat ]
 then
-  /bin/mkdir -p ${HOME}/runtime/virus_report
+	HOME="$(cat /home/homedir.dat)"
 fi
 
-if ( [ "`${HOME}/utilities/config/CheckBuildStyle.sh 'VIRUSSCANNER:clamav'`" = "1" ] )
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+
+"${FRESHCLAM}"
+
+if [ "$?" != "0" ]
 then
-  /usr/bin/clamscan --max-filesize=2000M --max-scansize=2000M --recursive=yes --infected /var /home /tmp > ${HOME}/runtime/virus_report/latest.log 2>/dev/null
+	"${HOME}/services/email/SendEmail.sh" "TROUBLE UPDATING VIRUS DATABASE" "Failed to update the virus database successfully" "ERROR"
 fi
 
-if ( [ ! -f ${HOME}/runtime/virus_report/latest.log ] || [ "`/usr/bin/find ${HOME}/runtime/virus_report/latest.log -cmin -5`" = "" ] )
+if [ ! -d "${HOME}/runtime/virus_report" ]
 then
-        ${HOME}/services/email/SendEmail.sh "TROUBLE PERFORMING PRODUCING VIRUS SCAN REPORT" "Failed to perform virus scan correctly" "ERROR"
+	"${MKDIR}" -p "${HOME}/runtime/virus_report"
+fi
+
+if [ "$("${HOME}/utilities/config/CheckBuildStyle.sh" 'VIRUSSCANNER:clamav')" = "1" ]
+then
+	"${CLAMSCAN}" --max-filesize=2000M --max-scansize=2000M --recursive=yes --infected /var /home /tmp > "${HOME}/runtime/virus_report/latest.log" 2>/dev/null
+fi
+
+if [ ! -f "${HOME}/runtime/virus_report/latest.log" ] || [ "$("${FIND}" "${HOME}/runtime/virus_report/latest.log" -cmin -5)" = "" ]
+then
+	"${HOME}/services/email/SendEmail.sh" "TROUBLE PERFORMING PRODUCING VIRUS SCAN REPORT" "Failed to perform virus scan correctly" "ERROR"
 else
-  message="`/bin/cat ${HOME}/runtime/virus_report/latest.log  | /bin/grep "Infected files"`"
-  machine="`/usr/bin/hostname`"
-  message="\n\n`/bin/cat ${HOME}/runtime/virus_report/latest.log`\n on machine ${machine}`"
-        
-  ${HOME}/services/email/SendEmail.sh "VIRUS SCAN REPORT FOR ${machine}" "${message}" "MANDATORY"
+	machine="$("${HOSTNAME}")"
+	message="\n\n$("${CAT}" "${HOME}/runtime/virus_report/latest.log")\n on machine ${machine}"
+
+	"${HOME}/services/email/SendEmail.sh" "VIRUS SCAN REPORT FOR ${machine}" "${message}" "MANDATORY"
 fi
+

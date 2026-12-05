@@ -2,28 +2,24 @@
 #: Name:        create_record.sh
 #: Purpose:     Creates a new DNS zone or DNS record under a Linode domain via linode-cli.
 #: Author:      Peter Winter
-#: Date:        26/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       create_record.sh <domain_id|zone> <json_payload>
 #:              create_record.sh [-h|--help]
-#:
-#: Parameters:
-#:   $1         [Required] Target Linode domain ID, or literal "zone" to create a new master zone
-#:   $2         [Required] Valid JSON payload defining DNS zone or record attributes
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/utilities/config/ExtractConfigValue.sh
-#:   - /usr/local/bin/linode-cli
-#:   - External binaries: cat, echo, grep, cut, jq
-#:
-#: Exit Codes:
-#:   0          Target DNS domain zone or record created cleanly
-#:   1          Missing /home/homedir.dat, missing arguments, missing TOKEN, or CLI failure
+#:              Parameters:
+#:              $1         [Required] Target Linode domain ID, or literal "zone" to create a new master zone
+#:              $2         [Required] Valid JSON payload defining DNS zone or record attributes
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/utilities/config/ExtractConfigValue.sh
+#:              - /usr/local/bin/linode-cli
+#:              - External binaries: cat, echo, grep, cut, jq
+#:              Exit Codes:
+#:              0          Target DNS domain zone or record created cleanly
+#:              1          Missing /home/homedir.dat, missing arguments, missing TOKEN, or CLI failure
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -38,30 +34,28 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-
-# Exit immediately if any command exits with a non-zero status
-#set -x
 set -e
 
 # Render self-extracting help documentation when -h or --help is supplied
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
+        "${GREP}" '^#:' "$0" | "${CUT}" -c 4-
         exit 0
 fi
 
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 else
-        /bin/echo "Application root configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application root configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 if [ -z "${1}" ] || [ -z "${2}" ]
 then
-        /bin/echo "Error: Domain ID (or 'zone') and JSON payload arguments are required." >&2
-        /bin/echo "Usage: $0 <domain_id|zone> <json_payload>" >&2
+        "${ECHO}" "Error: Domain ID (or 'zone') and JSON payload arguments are required." >&2
+        "${ECHO}" "Usage: $0 <domain_id|zone> <json_payload>" >&2
         exit 1
 fi
 
@@ -75,7 +69,7 @@ while IFS= read -r line
 do
         [ -n "${line}" ] && set -- "$@" "${line}"
 done <<EOF
-$(/bin/echo "${json_payload}" | /usr/bin/jq -r 'to_entries[] | select(.value != null and .value != "") | "--\(.key)", (.value | tostring)')
+$("${ECHO}" "${json_payload}" | "${JQ}" -r 'to_entries[] | select(.value != null and .value != "") | "--\(.key)", (.value | tostring)')
 EOF
 
 set +e
@@ -84,7 +78,7 @@ set -e
 
 if [ -z "${TOKEN}" ]
 then
-        /bin/echo "Error: Failed to fetch required context variables (TOKEN)." >&2
+        "${ECHO}" "Error: Failed to fetch required context variables (TOKEN)." >&2
         exit 1
 fi
 
@@ -104,10 +98,8 @@ unset LINODE_CLI_TOKEN
 
 if [ "${exit_code}" -ne 0 ]
 then
-        /bin/echo "Error: linode-cli domains operation failed with exit code ${exit_code}." >&2
+        "${ECHO}" "Error: linode-cli domains operation failed with exit code ${exit_code}." >&2
         exit "${exit_code}"
 fi
 
 exit 0
-
- 

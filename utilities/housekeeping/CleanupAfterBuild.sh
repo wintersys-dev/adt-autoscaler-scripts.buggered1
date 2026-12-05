@@ -1,12 +1,15 @@
 #!/bin/sh
-######################################################################################################
-# Description: This script will do any cleanup that you want done after the machine builds.
-# This can be any archives that were used during the build and so on. 
-# Author: Peter Winter
-# Date: 17/01/2017
-#######################################################################################################
+#: Name:        CleanupAfterBuild.sh
+#: Purpose:     This script will do any cleanup that you want done after the machine builds.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       CleanupAfterBuild.sh [options]
+#:              CleanupAfterBuild.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -16,6 +19,15 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#######################################################################################################
-#######################################################################################################
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi

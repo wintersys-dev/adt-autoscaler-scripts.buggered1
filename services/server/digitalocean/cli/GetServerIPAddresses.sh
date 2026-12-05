@@ -1,11 +1,15 @@
 #!/bin/sh
-#####################################################################################
-# Author : Peter Winter
-# Date   : 13/06/2016
-# Description : This script will get a list of server ips based on a name/type
-######################################################################################
+#: Name:        GetServerIPAddresses.sh
+#: Purpose:     Wintersys Agile Deployment Toolkit script (GetServerIPAddresses.sh).
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       GetServerIPAddresses.sh [options]
+#:              GetServerIPAddresses.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,12 +19,21 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#########################################################################################
-#########################################################################################
-#set -x
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
 server_type="${1}"
 
-export HOME="`/bin/cat /home/homedir.dat`"
+export HOME="$(${CAT} /home/homedir.dat)"
 
-/usr/local/bin/doctl compute droplet list -o json | /usr/bin/jq -r '.[] | select ( .name | contains ("'${server_type}'")).networks.v4[] | select (.type == "public").ip_address' 2>/dev/null  
+/usr/local/bin/doctl compute droplet list -o json | "${JQ}" -r '.[] | select ( .name | contains ("'${server_type}'")).networks.v4[] | select (.type == "public").ip_address' 2>/dev/null

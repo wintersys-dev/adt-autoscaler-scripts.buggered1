@@ -1,11 +1,15 @@
 #!/bin/sh
-######################################################################################################
-# Description: This script will install the Vultr CLI toolkit
-# Author: Peter Winter
-# Date: 17/01/2017
-#######################################################################################################
+#: Name:        InstallVultr.sh
+#: Purpose:     This script will install the Vultr CLI toolkit
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       InstallVultr.sh [options]
+#:              InstallVultr.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,69 +19,74 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#######################################################################################################
-#######################################################################################################
-#set -x
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-if ( [ "${1}" != "" ] )
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
+if [ "${1}" != "" ]
 then
 	buildos="${1}"
 fi
 
-if ( [ "${buildos}" = "" ] )
+if [ "${buildos}" = "" ]
 then
-	BUILDOS="`${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDOS'`"
+	BUILDOS="$(${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDOS')"
 else 
 	BUILDOS="${buildos}"
 fi
 
 count="0"
-while ( [ ! -f /usr/bin/vultr ] && [ "${count}" -lt "5" ] )
+while [ ! -f /usr/bin/vultr ] && [ "${count}" -lt "5" ]
 do
-	if ( [ "${BUILDOS}" = "ubuntu" ] )
+	if [ "${BUILDOS}" = "ubuntu" ]
 	then 
 
-        if ( [ "`/bin/grep "^CLOUDCLITOOL:*" ${HOME}/runtime/software.dat | /bin/grep CLOUDCLITOOL:vultr:binary`" != "" ] )
+        if [ "$(${GREP} "^CLOUDCLITOOL:*" ${HOME}/runtime/software.dat | ${GREP} CLOUDCLITOOL:vultr:binary)" != "" ]
 		then
-            vultr_cli_version="`/usr/bin/curl -L https://api.github.com/repos/vultr/vultr-cli/releases/latest | /usr/bin/jq -r '.name'`"
-            /usr/bin/wget -c https://github.com/vultr/vultr-cli/releases/download/${vultr_cli_version}/vultr-cli_${vultr_cli_version}_linux_amd64.tar.gz -O- | /usr/bin/tar -xz -C /usr/bin
-            /bin/mv /usr/bin/vultr-cli /usr/bin/vultr
-            /bin/chown root:root /usr/bin/vultr
-        elif ( [ "`/bin/grep "^CLOUDCLITOOL:*" ${HOME}/runtime/software.dat | /bin/grep CLOUDCLITOOL:vultr:source`" != "" ] )
+            vultr_cli_version="$(${CURL} -L https://api.github.com/repos/vultr/vultr-cli/releases/latest | ${JQ} -r '.name')"
+            "${WGET}" -c https://github.com/vultr/vultr-cli/releases/download/${vultr_cli_version}/vultr-cli_${vultr_cli_version}_linux_amd64.tar.gz -O- | "${TAR}" -xz -C /usr/bin
+            "${MV}" "${VULTR_CLI}" "${VULTR}"
+            "${CHOWN}" root:root "${VULTR}"
+        elif [ "$(${GREP} "^CLOUDCLITOOL:*" ${HOME}/runtime/software.dat | ${GREP} CLOUDCLITOOL:vultr:source)" != "" ]
         then
             ${BUILD_HOME}/installation/InstallGo.sh ${buildos}
-            /usr/bin/go install github.com/vultr/vultr-cli/v3@latest
-            vultr_bin="`/usr/bin/find / -name "vultr-cli" -print | /bin/grep "bin/vultr-cli"`"
-            /bin/ln -s ${vultr_bin} /usr/bin/vultr
+            "${GO}" install github.com/vultr/vultr-cli/v3@latest
+            vultr_bin="$(${FIND} / -name "vultr-cli" -print | ${GREP} "bin/vultr-cli")"
+            "${LN}" -s ${vultr_bin} "${VULTR}"
         fi                            
 	fi
 
-	if ( [ "${BUILDOS}" = "debian" ] )
+	if [ "${BUILDOS}" = "debian" ]
 	then
-        if ( [ "`/bin/grep "^CLOUDCLITOOL:*" ${HOME}/runtime/software.dat | /bin/grep CLOUDCLITOOL:vultr:binary`" != "" ] )
+        if [ "$(${GREP} "^CLOUDCLITOOL:*" ${HOME}/runtime/software.dat | ${GREP} CLOUDCLITOOL:vultr:binary)" != "" ]
         then
-            vultr_cli_version="`/usr/bin/curl -L https://api.github.com/repos/vultr/vultr-cli/releases/latest | /usr/bin/jq -r '.name'`"
-            /usr/bin/wget -c https://github.com/vultr/vultr-cli/releases/download/${vultr_cli_version}/vultr-cli_${vultr_cli_version}_linux_amd64.tar.gz -O- | /usr/bin/tar -xz -C /usr/bin
-            /bin/mv /usr/bin/vultr-cli /usr/bin/vultr
-            /bin/chown root:root /usr/bin/vultr
-        elif ( [ "`/bin/grep "^CLOUDCLITOOL:*" ${HOME}/runtime/software.dat | /bin/grep CLOUDCLITOOL:vultr:source`" != "" ] )
+            vultr_cli_version="$(${CURL} -L https://api.github.com/repos/vultr/vultr-cli/releases/latest | ${JQ} -r '.name')"
+            "${WGET}" -c https://github.com/vultr/vultr-cli/releases/download/${vultr_cli_version}/vultr-cli_${vultr_cli_version}_linux_amd64.tar.gz -O- | "${TAR}" -xz -C /usr/bin
+            "${MV}" "${VULTR_CLI}" "${VULTR}"
+            "${CHOWN}" root:root "${VULTR}"
+        elif [ "$(${GREP} "^CLOUDCLITOOL:*" ${HOME}/runtime/software.dat | ${GREP} CLOUDCLITOOL:vultr:source)" != "" ]
         then
             ${BUILD_HOME}/installation/InstallGo.sh ${buildos}
-            /usr/bin/go install github.com/vultr/vultr-cli/v3@latest
-            vultr_bin="`/usr/bin/find / -name "vultr-cli" -print | /bin/grep "bin/vultr-cli"`"
-            /bin/ln -s ${vultr_bin} /usr/bin/vultr
+            "${GO}" install github.com/vultr/vultr-cli/v3@latest
+            vultr_bin="$(${FIND} / -name "vultr-cli" -print | ${GREP} "bin/vultr-cli")"
+            "${LN}" -s ${vultr_bin} "${VULTR}"
         fi            
 	fi
-	count="`/usr/bin/expr ${count} + 1`"
+	count="$((count + 1))"
 done
 
-if ( [ ! -x /usr/bin/vultr ] && [ "${count}" = "5" ] )
+if [ ! -x /usr/bin/vultr ] && [ "${count}" = "5" ]
 then
 	${HOME}/services/email/SendEmail.sh "INSTALLATION ERROR VULTR" "I believe that vultr hasn't installed correctly, please investigate" "ERROR"
 else
-	/bin/touch ${HOME}/runtime/installedsoftware/InstallVultr.sh	
+	"${TOUCH}" ${HOME}/runtime/installedsoftware/InstallVultr.sh	
 fi
-
-
-

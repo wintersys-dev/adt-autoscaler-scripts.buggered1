@@ -1,11 +1,15 @@
 #!/bin/sh
-######################################################################################
-# Author: Peter Winter
-# Date :  07/07/2016
-# Description: This will remove expired lock files from the runtime directory
-#####################################################################################
+#: Name:        RemoveExpiredLocks.sh
+#: Purpose:     This will remove expired lock files from the runtime directory
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       RemoveExpiredLocks.sh [options]
+#:              RemoveExpiredLocks.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,14 +19,22 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#######################################################################################
-#######################################################################################
-#set -x
-
-if ( [ "${1}" = "reboot" ] )
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-	/usr/bin/find ${HOME}/runtime -name *lock* -type f -delete
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
+if [ "${1}" = "reboot" ]
+then
+	"${FIND}" ${HOME}/runtime -name *lock* -type f -delete
 else
-	/usr/bin/find ${HOME}/runtime -name *lock* -type f -mmin +35 -delete
+	"${FIND}" ${HOME}/runtime -name *lock* -type f -mmin +35 -delete
 fi

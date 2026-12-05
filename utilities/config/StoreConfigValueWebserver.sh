@@ -1,11 +1,15 @@
 #!/bin/sh
-############################################################################################
-# Author: Peter Winter
-# Date  : 04/07/2016
-# Description : Store a configuration value in the .dat file
-############################################################################################
+#: Name:        StoreConfigValueWebserver.sh
+#: Purpose:     Wintersys Agile Deployment Toolkit script (StoreConfigValueWebserver.sh).
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       StoreConfigValueWebserver.sh [options]
+#:              StoreConfigValueWebserver.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,25 +19,34 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#############################################################################################
-#############################################################################################
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-export HOME="`/bin/cat /home/homedir.dat`"
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
 
-if ( [ ! -f ${HOME}/runtime/webserver_configuration_settings.dat ] )
+export HOME="$(${CAT} /home/homedir.dat)"
+
+if [ ! -f ${HOME}/runtime/webserver_configuration_settings.dat ]
 then
 	exit
 fi
 
-/bin/sed -i '/:/!d' ${HOME}/runtime/webserver_configuration_settings.dat
+"${SED}" -i '/:/!d' ${HOME}/runtime/webserver_configuration_settings.dat
 
-if ( [ "${1}" != "" ] && [ "${2}" != "" ] )
+if [ "${1}" != "" ] && [ "${2}" != "" ]
 then
-	/bin/sed -i "/^${1}:/d" ${HOME}/runtime/webserver_configuration_settings.dat
-	/bin/echo "${1}:${2}" >> ${HOME}/runtime/webserver_configuration_settings.dat
-elif ( [ "${1}" != "" ] && [ "${2}" = "" ] )
+	"${SED}" -i "/^${1}:/d" ${HOME}/runtime/webserver_configuration_settings.dat
+	"${ECHO}" "${1}:${2}" >> ${HOME}/runtime/webserver_configuration_settings.dat
+elif [ "${1}" != "" ] && [ "${2}" = "" ]
 then
-	/bin/sed -i "/^{1}$/d" ${HOME}/runtime/webserver_configuration_settings.dat
-	/bin/echo "${1}" >> ${HOME}/runtime/webserver_configuration_settings.dat
+	"${SED}" -i "/^{1}$/d" ${HOME}/runtime/webserver_configuration_settings.dat
+	"${ECHO}" "${1}" >> ${HOME}/runtime/webserver_configuration_settings.dat
 fi

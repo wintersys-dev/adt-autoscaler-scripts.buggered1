@@ -1,12 +1,15 @@
 #!/bin/sh
-#########################################################################################
-#Description: This script will extract particular configuration values that have been set for this
-#autoscaler machine
-#Author : Peter Winter
-#Date: 05/04/2017
-##########################################################################################
+#: Name:        ExtractConfigValues.sh
+#: Purpose:     This script will extract particular configuration values that have been set for this
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       ExtractConfigValues.sh [options]
+#:              ExtractConfigValues.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -16,16 +19,25 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#######################################################################################
-#######################################################################################
-
-export HOME="`/bin/cat /home/homedir.dat`"
-
-if ( [ "${1}" != "" ] && [ "${2}" = "stripped" ] )
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-	/bin/grep -a "^${1}:" ${HOME}/runtime/autoscaler_configuration_settings.dat | /usr/bin/awk -F':' '{$1=""; print $0}' | /bin/sed -e 's/^ //g' -e 's/ $//g' -e '/^$/d'
-elif ( [ "${1}" != "" ] && [ "${2}" != "stripped" ] )
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
+export HOME="$(${CAT} /home/homedir.dat)"
+
+if [ "${1}" != "" ] && [ "${2}" = "stripped" ]
+then
+	"${GREP}" -a "^${1}:" ${HOME}/runtime/autoscaler_configuration_settings.dat | "${AWK}" -F':' '{$1=""; print $0}' | "${SED}" -e 's/^ //g' -e 's/ $//g' -e '/^$/d'
+elif [ "${1}" != "" ] && [ "${2}" != "stripped" ]
 then 
-	/bin/grep -a "^${1}:" ${HOME}/runtime/autoscaler_configuration_settings.dat | /bin/sed '/^$/d'
+	"${GREP}" -a "^${1}:" ${HOME}/runtime/autoscaler_configuration_settings.dat | "${SED}" '/^$/d'
 fi

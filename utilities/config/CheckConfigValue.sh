@@ -1,12 +1,15 @@
 #!/bin/sh
-#########################################################################################
-#Description: This script will check for a particular configuration value being set for this
-#autoscaler machine
-#Author : Peter Winter
-#Date: 05/04/2017
-##########################################################################################
+#: Name:        CheckConfigValue.sh
+#: Purpose:     This script will check for a particular configuration value being set for this
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       CheckConfigValue.sh [options]
+#:              CheckConfigValue.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -16,23 +19,32 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#######################################################################################
-#######################################################################################
-
-export HOME="`/bin/cat /home/homedir.dat`"
-
-if ( [ "${1}" = "" ] )
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-	/bin/echo "0"
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
+export HOME="$(${CAT} /home/homedir.dat)"
+
+if [ "${1}" = "" ]
+then
+	"${ECHO}" "0"
 	exit
 fi
 
-key_value="`/bin/grep -a "${1}" ${HOME}/runtime/autoscaler_configuration_settings.dat`"
+key_value="$(${GREP} -a "${1}" ${HOME}/runtime/autoscaler_configuration_settings.dat)"
 
-if ( [ "${key_value}" != "" ] )
+if [ "${key_value}" != "" ]
 then
-	/bin/echo "1"
+	"${ECHO}" "1"
 else
-	/bin/echo "0" 
+	"${ECHO}" "0" 
 fi

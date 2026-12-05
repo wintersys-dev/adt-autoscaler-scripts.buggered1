@@ -2,30 +2,26 @@
 #: Name:        MonitorFirewall.sh
 #: Purpose:     Audits live UFW firewall status and sends email alerts if UFW becomes inactive.
 #: Author:      Peter Winter
-#: Date:        26/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       MonitorFirewall.sh
 #:              MonitorFirewall.sh [-h|--help]
-#:
-#: Parameters:
-#:   None       Checks ACTIVEFIREWALLS, host uptime (>= 600s), INSTALLED_SUCCESSFULLY, and ufw status.
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat and exported
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/utilities/config/CheckConfigValue.sh
-#:   - ${HOME}/services/datastore/config/wrapper/ListFromDatastore.sh
-#:   - ${HOME}/utilities/processing/GetPublicIP.sh
-#:   - ${HOME}/services/email/SendEmail.sh
-#:   - /usr/sbin/ufw
-#:   - External binaries: cat, echo, printf, grep, cut, awk, rm
-#:
-#: Exit Codes:
-#:   0          Firewall status audited cleanly (healthy, bypassed, or alert dispatched)
-#:   1          Missing /home/homedir.dat or missing /usr/sbin/ufw binary
+#:              Parameters:
+#:              None       Checks ACTIVEFIREWALLS, host uptime (>= 600s), INSTALLED_SUCCESSFULLY, and ufw status.
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat and exported
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/utilities/config/CheckConfigValue.sh
+#:              - ${HOME}/services/datastore/config/wrapper/ListFromDatastore.sh
+#:              - ${HOME}/utilities/processing/GetPublicIP.sh
+#:              - ${HOME}/services/email/SendEmail.sh
+#:              - /usr/sbin/ufw
+#:              - External binaries: cat, echo, printf, grep, cut, awk, rm
+#:              Exit Codes:
+#:              0          Firewall status audited cleanly (healthy, bypassed, or alert dispatched)
+#:              1          Missing /home/homedir.dat or missing /usr/sbin/ufw binary
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -40,31 +36,29 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-
-# Exit immediately if any command exits with a non-zero status
-#set -x
 set -e
 
 # Render self-extracting help documentation when -h or --help is supplied
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
+        "${GREP}" '^#:' "$0" | "${CUT}" -c 4-
         exit 0
 fi
 
 # Resolve the server toolkit root directory from /home/homedir.dat
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
         export HOME
 else
-        /bin/echo "Application framework configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application framework configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 if [ -z "${HOME}" ] || [ ! -d "${HOME}" ]
 then
-        /bin/echo "Error: Resolved HOME directory '${HOME}' is invalid." >&2
+        "${ECHO}" "Error: Resolved HOME directory '${HOME}' is invalid." >&2
         exit 1
 fi
 
@@ -74,7 +68,7 @@ then
         exit 0
 fi
 
-uptime_secs="$(/usr/bin/awk -F'.' '{print $1}' /proc/uptime)"
+uptime_secs="$(${AWK} -F'.' '{print $1}' /proc/uptime)"
 if [ "${uptime_secs:-0}" -lt 600 ]
 then
         exit 0
@@ -91,15 +85,15 @@ fi
 
 if [ ! -x /usr/sbin/ufw ]
 then
-        /bin/echo "Error: /usr/sbin/ufw not found or not executable." >&2
+        "${ECHO}" "Error: ${UFW} not found or not executable." >&2
         exit 1
 fi
 
 set +e
-ufw_status="$(/usr/sbin/ufw status 2>/dev/null)"
+ufw_status="$(${UFW} status 2>/dev/null)"
 set -e
 
-if ! printf '%s\n' "${ufw_status}" | /bin/grep -q '^Status: active'
+if ! printf '%s\n' "${ufw_status}" | "${GREP}" -q '^Status: active'
 then
         set +e
         public_ip="$("${HOME}/utilities/processing/GetPublicIP.sh" 2>/dev/null)"
@@ -111,10 +105,8 @@ then
 
         if [ -f "${HOME}/runtime/FIREWALL-ACTIVE" ]
         then
-                /bin/rm -f "${HOME}/runtime/FIREWALL-ACTIVE"
+                "${RM}" -f "${HOME}/runtime/FIREWALL-ACTIVE"
         fi
 fi
 
 exit 0
-
-

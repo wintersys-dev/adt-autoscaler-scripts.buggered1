@@ -1,11 +1,15 @@
 #!/bin/sh
-####################################################################################################
-# Author : Peter Winter
-# Date   : 04/07/2016
-# Description : This script will build the "autoscaler" from scratch
-####################################################################################################
+#: Name:        as.sh
+#: Purpose:     Wintersys Agile Deployment Toolkit script (as.sh).
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       as.sh [options]
+#:              as.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,23 +19,30 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#######################################################################################################
-#######################################################################################################
-#set -x
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-#Get ourselves oriented and prepared
-USER_HOME="`/usr/bin/awk -F: '{ print $1}' /etc/passwd | /bin/grep "X*X"`"
-/bin/echo 'export HOME="/home/'${USER_HOME}'"' >> /home/${USER_HOME}/.bashrc
-/bin/chmod 644 /home/${USER_HOME}/.bashrc
-/bin/chown ${USER_HOME}:root /home/${USER_HOME}/.bashrc
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
 
-SERVER_USER="`${HOME}/utilities/config/ExtractConfigValue.sh 'SERVERUSER'`"
+USER_HOME="$(${AWK} -F: '{ print $1}' /etc/passwd | "${GREP}" "X*X")"
+"${ECHO}" 'export HOME="/home/'${USER_HOME}'"' >> /home/${USER_HOME}/.bashrc
+"${CHMOD}" 644 /home/${USER_HOME}/.bashrc
+"${CHOWN}" ${USER_HOME}:root /home/${USER_HOME}/.bashrc
+
+SERVER_USER="$(${HOME}/utilities/config/ExtractConfigValue.sh 'SERVERUSER')"
 
 #comment/amend as you desire
-if ( [ ! -f /root/.vimrc-adt ] )
+if [ ! -f /root/.vimrc-adt ]
 then
-	/bin/echo "
+	"${ECHO}" "
 	color elflord
 	set clipboard=unnamedplus
 	set mouse=r
@@ -42,23 +53,23 @@ then
 	set fo-=or
 	autocmd BufRead,BufWritePre *.sh normal gg=G " > /root/.vimrc-adt
 
-	/bin/echo "alias vim='/usr/bin/vim -u /root/.vimrc-adt'" >> /root/.bashrc
-	/bin/echo "alias vi='/usr/bin/vim -u /root/.vimrc-adt'" >> /root/.bashrc
+	"${ECHO}" "alias vim='/usr/bin/vim -u /root/.vimrc-adt'" >> /root/.bashrc
+	"${ECHO}" "alias vi='/usr/bin/vim -u /root/.vimrc-adt'" >> /root/.bashrc
 fi
 
 #Set the intial permissions for the build
-/usr/bin/find ${HOME} -not -path '*/\.*' -type d -print0 | xargs -0 chmod 0755 # for directories
-/usr/bin/find ${HOME} -not -path '*/\.*' -type f -print0 | xargs -0 chmod 0500 # for files
-/bin/chown ${SERVER_USER}:root ${HOME}/.ssh
-/bin/chmod 750 ${HOME}/.ssh
+"${FIND}" ${HOME} -not -path '*/\.*' -type d -print0 | xargs -0 chmod 0755 # for directories
+"${FIND}" ${HOME} -not -path '*/\.*' -type f -print0 | xargs -0 chmod 0500 # for files
+"${CHOWN}" ${SERVER_USER}:root ${HOME}/.ssh
+"${CHMOD}" 750 ${HOME}/.ssh
 
-/bin/echo 'export HOME=`/bin/cat /home/homedir.dat` && /bin/sh ${@}' > /usr/bin/run
-/bin/chown ${SERVER_USER}:root /usr/bin/run
-/bin/chmod 750 /usr/bin/run
+"${ECHO}" 'export HOME=`/bin/cat /home/homedir.dat` && /bin/sh ${@}' > "${RUN}"
+"${CHOWN}" ${SERVER_USER}:root "${RUN}"
+"${CHMOD}" 750 "${RUN}"
 
 #First value wins: “The addition of Include /etc/ssh/sshd_config.d/*.conf at the top of the /etc/ssh/sshd_config combined with 'first value wins'”, as noted by ServerFault. Because the included drop-in files are read first, any setting you declare inside sshd_config.d/*.conf takes precedence over the identical setting later down in the main sshd_config file.
 
-/bin/echo "PasswordAuthentication no
+"${ECHO}" "PasswordAuthentication no
 PermitRootLogin no
 KbdInteractiveAuthentication no
 AddressFamily inet
@@ -75,107 +86,104 @@ X11Forwarding no" >> /etc/ssh/sshd_config.d/99-hardening.conf
 
 ${HOME}/utilities/processing/RunServiceCommand.sh "ssh" restart
 
-/bin/sed -i "s/managed=false/managed=true/" /etc/NetworkManager/NetworkManager.conf
-/bin/echo "[keyfile]
+"${SED}" -i "s/managed=false/managed=true/" /etc/NetworkManager/NetworkManager.conf
+"${ECHO}" "[keyfile]
 unmanaged-devices=none" > /usr/lib/NetworkManager/conf.d/10-globally-managed-devices.conf
 ${HOME}/utilities/processing/RunServiceCommand.sh NetworkManager restart
 
-if ( [ ! -d ${HOME}/logs/initialbuild ] )
+if [ ! -d ${HOME}/logs/initialbuild ]
 then
-	/bin/mkdir -p ${HOME}/logs/initialbuild
+	"${MKDIR}" -p ${HOME}/logs/initialbuild
 fi
 
-if ( [ ! -d ${HOME}/super ] )
+if [ ! -d ${HOME}/super ]
 then
-	/bin/mkdir ${HOME}/super
+	"${MKDIR}" ${HOME}/super
 fi
 
-/bin/mv ${HOME}/utilities/security/Super.sh ${HOME}/super
-/bin/chmod 400 ${HOME}/super/Super.sh
+"${MV}" ${HOME}/utilities/security/Super.sh ${HOME}/super
+"${CHMOD}" 400 ${HOME}/super/Super.sh
 
-if ( [ -f ${HOME}/InstallGit.sh ] )
+if [ -f ${HOME}/InstallGit.sh ]
 then
-	/bin/rm ${HOME}/InstallGit.sh
+	"${RM}" ${HOME}/InstallGit.sh
 fi
 
-out_file="initialbuild/autoscaler-build-out-`/bin/date | /bin/sed 's/ //g'`"
+out_file="initialbuild/autoscaler-build-out-$(${DATE} | ${SED} 's/ //g')"
 exec 1>>${HOME}/logs/${out_file}
-err_file="initialbuild/autoscaler-build-err-`/bin/date | /bin/sed 's/ //g'`"
+err_file="initialbuild/autoscaler-build-err-$(${DATE} | ${SED} 's/ //g')"
 exec 2>>${HOME}/logs/${err_file}
 
-/usr/sbin/sshd -T >  ${HOME}/logs/initialbuild/sshd-initial-settings.log
+"${SSHD}" -T >  ${HOME}/logs/initialbuild/sshd-initial-settings.log
 
-/bin/echo "${0} `/bin/date`: Beginning the build of the autoscaler" 
+"${ECHO}" "${0} $(${DATE}): Beginning the build of the autoscaler" 
 
 #Create the config directories, these will be mounted from the autoscaler to the other server types - DB, WS and Images Servers
-if ( [ ! -d ${HOME}/.ssh ] )
+if [ ! -d ${HOME}/.ssh ]
 then
-	/bin/mkdir ${HOME}/.ssh
-	/bin/chmod 700 ${HOME}/.ssh
+	"${MKDIR}" ${HOME}/.ssh
+	"${CHMOD}" 700 ${HOME}/.ssh
 fi
 
-if ( [ ! -d ${HOME}/runtime ] )
+if [ ! -d ${HOME}/runtime ]
 then
-	/bin/mkdir -p ${HOME}/runtime
-	/bin/chown ${SERVER_USER}:${SERVER_USER} ${HOME}/runtime
-	/bin/chmod 755 ${HOME}/runtime
+	"${MKDIR}" -p ${HOME}/runtime
+	"${CHOWN}" ${SERVER_USER}:${SERVER_USER} ${HOME}/runtime
+	"${CHMOD}" 755 ${HOME}/runtime
 fi
 
 #Load the parts of the configuration that we need into memory
-GIT_EMAIL_ADDRESS="`${HOME}/utilities/config/ExtractConfigValue.sh 'GITEMAILADDRESS'`"
-BUILDOS="`${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDOS'`"
-ROOT_DOMAIN="`/bin/echo ${WEBSITE_URL} | /usr/bin/awk -F'.' '{$1=""}1' | /bin/sed 's/^ //g' | /bin/sed 's/ /./g'`"
-GIT_USER="`${HOME}/utilities/config/ExtractConfigValue.sh 'GITUSER'  | /bin/sed 's/#/ /g'` "
+GIT_EMAIL_ADDRESS="$(${HOME}/utilities/config/ExtractConfigValue.sh 'GITEMAILADDRESS')"
+BUILDOS="$(${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDOS')"
+ROOT_DOMAIN="$(${ECHO} ${WEBSITE_URL} | ${AWK} -F'.' '{$1=""}1' | "${SED}" 's/^ //g' | "${SED}" 's/ /./g')"
+GIT_USER="$(${HOME}/utilities/config/ExtractConfigValue.sh 'GITUSER'  | "${SED}" 's/#/ /g') "
 
 #Initialise Git
-/usr/bin/git config --global user.name "${GIT_USER}"
-/usr/bin/git config --global user.email ${GIT_EMAIL_ADDRESS}
-/usr/bin/git config --global init.defaultBranch main
-/usr/bin/git config --global pull.rebase false 
+"${GIT}" config --global user.name "${GIT_USER}"
+"${GIT}" config --global user.email ${GIT_EMAIL_ADDRESS}
+"${GIT}" config --global init.defaultBranch main
+"${GIT}" config --global pull.rebase false 
 
 cd ${HOME}
 
-/usr/bin/run ${HOME}/utilities/security/EnforcePermissions.sh
+"${RUN}" ${HOME}/utilities/security/EnforcePermissions.sh
 
-/bin/echo "${0} Installing Datastore tools"
+"${ECHO}" "${0} Installing Datastore tools"
 ${HOME}/services/datastore/InitialiseDatastoreSettings.sh
 
-/bin/echo "${0} Activating datastore configuration protocol"
-if ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "DATASTORECONFIGSTYLE" | /usr/bin/awk -F':' '{print $NF}'`" = "lightweight" ] )
+"${ECHO}" "${0} Activating datastore configuration protocol"
+if [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "DATASTORECONFIGSTYLE" | ${AWK} -F':' '{print $NF}')" = "lightweight" ]
 then
 	${HOME}/services/datastore/filesystems-sync/lightweight/FileSystemSyncController.sh "/var/lib/adt-config" "config" &
-elif ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "DATASTORECONFIGSTYLE" | /usr/bin/awk -F':' '{print $NF}'`" = "heavyweight" ] )
+elif [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "DATASTORECONFIGSTYLE" | ${AWK} -F':' '{print $NF}')" = "heavyweight" ]
 then
 	${HOME}/services/datastore/config/ActivateConfigDatastoreHeavyweight.sh &
 fi
 
-/bin/echo "${0} Initialising cloudhost config"
+"${ECHO}" "${0} Initialising cloudhost config"
 ${HOME}/services/cloudhost/InitialiseCloudhostConfig.sh
 
-/bin/echo "${0} Setting up firewall"
+"${ECHO}" "${0} Setting up firewall"
 ${HOME}/services/security/firewall/SetupFirewall.sh
 
-/bin/echo "${0} Initialising cron"
+"${ECHO}" "${0} Initialising cron"
 ${HOME}/services/cron/InitialiseCron.sh
 
 ${HOME}/utilities/processing/UpdateIPs.sh
 ${HOME}/utilities/housekeeping/CleanupAfterBuild.sh
 
-if ( [ ! -d ${HOME}/runtime/scaling ] )
+if [ ! -d ${HOME}/runtime/scaling ]
 then
-	/bin/mkdir -p ${HOME}/runtime/scaling
+	"${MKDIR}" -p ${HOME}/runtime/scaling
 fi
 
-/bin/touch ${HOME}/runtime/scaling/SCALING_ENABLED
+"${TOUCH}" ${HOME}/runtime/scaling/SCALING_ENABLED
 
 ${HOME}/services/email/SendEmail.sh "A NEW AUTOSCALER HAS BEEN SUCCESSFULLY BUILT" "A new autoscaler machine has been built and is now going to reboot before coming available" "INFO"
 
-/bin/touch ${HOME}/runtime/DONT_MESS_WITH_THESE_FILES-SYSTEM_BREAK
-/bin/touch ${HOME}/runtime/AUTOSCALER_READY
-/bin/touch ${HOME}/runtime/AUTHORISED_TO_SCALE
+"${TOUCH}" ${HOME}/runtime/DONT_MESS_WITH_THESE_FILES-SYSTEM_BREAK
+"${TOUCH}" ${HOME}/runtime/AUTOSCALER_READY
+"${TOUCH}" ${HOME}/runtime/AUTHORISED_TO_SCALE
 
 #/bin/echo "${0} Enforcing permissions"
 #${HOME}/utilities/security/EnforcePermissions.sh &
-
-
-

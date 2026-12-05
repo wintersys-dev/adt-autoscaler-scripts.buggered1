@@ -2,30 +2,26 @@
 #: Name:        CloneRepository.sh
 #: Purpose:     Orchestrates repository cloning across configured Git providers on a webserver machine.
 #: Author:      Peter Winter
-#: Date:        22/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       CloneRepository.sh <repository_name> <repository_branch> <destination_directory> [repository_provider] [repository_ownername]
 #:              CloneRepository.sh [-h|--help]
-#:
-#: Parameters:
-#:   $1         [Required] The name/slug of the repository to clone.
-#:   $2         [Required] The target branch name to clone.
-#:   $3         [Required] The local destination directory path.
-#:   $4         [Optional] The Git provider name (e.g. bitbucket, github, gitlab).
-#:   $5         [Optional] The workspace or repository owner name.
-#:
-#: Environment:
-#:   HOME       Root directory of the ADT webserver scripts (e.g. /root)
-#:
-#: Dependencies:
-#:   - ${HOME}/utilities/config/ExtractConfigValue.sh
-#:   - ${HOME}/services/git/${repository_provider}/CloneRepository.sh
-#:   - External binaries: echo, grep, cut
-#:
-#: Exit Codes:
-#:   0          Repository cloned cleanly by provider sub-driver
-#:   1          Missing arguments, layout faults, missing/non-executable sub-driver, or clone failure
+#:              Parameters:
+#:              $1         [Required] The name/slug of the repository to clone.
+#:              $2         [Required] The target branch name to clone.
+#:              $3         [Required] The local destination directory path.
+#:              $4         [Optional] The Git provider name (e.g. bitbucket, github, gitlab).
+#:              $5         [Optional] The workspace or repository owner name.
+#:              Environment:
+#:              HOME       Root directory of the ADT webserver scripts (e.g. /root)
+#:              Dependencies:
+#:              - ${HOME}/utilities/config/ExtractConfigValue.sh
+#:              - ${HOME}/services/git/${repository_provider}/CloneRepository.sh
+#:              - External binaries: echo, grep, cut
+#:              Exit Codes:
+#:              0          Repository cloned cleanly by provider sub-driver
+#:              1          Missing arguments, layout faults, missing/non-executable sub-driver, or clone failure
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -40,38 +36,37 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-
-# Exit immediately if any command exits with a non-zero status
 set -e
 
 # Render self-extracting help documentation when -h or --help is supplied
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
+        "${GREP}" '^#:' "$0" | "${CUT}" -c 4-
         exit 0
 fi
 
 # Resolve the toolkit root directory from the server tracking file
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 else
-        /bin/echo "Application root configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application root configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 # Verify HOME is set and points to the ADT webserver directory
 if [ -z "${HOME}" ] 
 then
-        /bin/echo "Webserver toolkit root directory not found at ${HOME}" >&2
+        "${ECHO}" "Webserver toolkit root directory not found at ${HOME}" >&2
         exit 1
 fi
 
 # Validate minimum required positional arguments
 if [ -z "${1}" ] || [ -z "${2}" ] || [ -z "${3}" ]
 then
-        /bin/echo "Error: 3 arguments are required with 2 optional arguments." >&2
-        /bin/echo "Usage: $0 <repository_name> <repository_branch> <destination_directory> [repository_provider] [repository_ownername]" >&2
+        "${ECHO}" "Error: 3 arguments are required with 2 optional arguments." >&2
+        "${ECHO}" "Usage: $0 <repository_name> <repository_branch> <destination_directory> [repository_provider] [repository_ownername]" >&2
         exit 1
 fi
 
@@ -99,13 +94,13 @@ provider_script="${HOME}/services/git/${repository_provider}/CloneRepository.sh"
 
 if [ ! -f "${provider_script}" ]
 then
-        /bin/echo "Error: Git provider script not found at ${provider_script}" >&2
+        "${ECHO}" "Error: Git provider script not found at ${provider_script}" >&2
         exit 1
 fi
 
 if [ ! -x "${provider_script}" ]
 then
-        /bin/echo "Error: Git provider script at ${provider_script} is not executable." >&2
+        "${ECHO}" "Error: Git provider script at ${provider_script} is not executable." >&2
         exit 1
 fi
 
@@ -117,10 +112,8 @@ set -e
 
 if [ "${exit_code}" -ne 0 ]
 then
-        /bin/echo "Error: ${provider_script} exited with error code ${exit_code}." >&2
+        "${ECHO}" "Error: ${provider_script} exited with error code ${exit_code}." >&2
         exit 1
 fi
 
 exit 0
-
-

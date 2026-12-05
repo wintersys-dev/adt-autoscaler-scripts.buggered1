@@ -1,12 +1,15 @@
 #!/bin/sh
-######################################################################################
-# Author : Peter Winter
-# Date   : 11/08/2021
-# Description: This script will monitor for SSH connections from unknown IPs and send
-# an email if there are any connections from unknown IP addresses. 
-#######################################################################################
+#: Name:        AuditSSHConnections.sh
+#: Purpose:     This script will monitor for SSH connections from unknown IPs and send
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       AuditSSHConnections.sh [options]
+#:              AuditSSHConnections.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -16,32 +19,36 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-########################################################################################
-########################################################################################
-#set -x
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-HOME="`/bin/cat /home/homedir.dat`"
+HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 
-if ( [ "`${HOME}/services/datastore/config/wrapper/ListFromDatastore.sh "config" "INSTALLED_SUCCESSFULLY"`" = "" ] )
+if [ "$(${HOME}/services/datastore/config/wrapper/ListFromDatastore.sh "config" "INSTALLED_SUCCESSFULLY")" = "" ]
 then
         exit
 fi
 
-ssh_client_ips="`/usr/bin/pinky | /usr/bin/awk '{print $NF}' | /usr/bin/tail -n +2`"
+ssh_client_ips="$(${PINKY} | ${AWK} '{print $NF}' | "${TAIL}" -n +2)"
 
-if ( [ ! -d ${HOME}/runtime/ssh-audit ] )
+if [ ! -d ${HOME}/runtime/ssh-audit ]
 then
-        /bin/mkdir -p ${HOME}/runtime/ssh-audit
+        "${MKDIR}" -p ${HOME}/runtime/ssh-audit
 fi
 
-/bin/touch ${HOME}/runtime/ssh-audit/audit_trail
+"${TOUCH}" ${HOME}/runtime/ssh-audit/audit_trail
 
 for ssh_client_ip in ${ssh_client_ips}
 do
-        if ( [ "`/bin/grep ${ssh_client_ip} ${HOME}/runtime/ssh-audit/audit_trail`" = "" ] )
+        if [ "$(${GREP} ${ssh_client_ip} ${HOME}/runtime/ssh-audit/audit_trail)" = "" ]
         then
-                /bin/echo "SSH connection first initiated at `/usr/bin/date` from IP address ${ssh_client_ip}" > ${HOME}/runtime/ssh-audit/audit_trail
-                ${HOME}/services/email/SendEmail.sh "SSH CONNECTION FROM A NEW IP ADDRESS" "There has been a new connection from an unknown IP ${ssh_client_ip} to machine `/usr/bin/hostname`" "ERROR"
+                "${ECHO}" "SSH connection first initiated at $(${DATE}) from IP address ${ssh_client_ip}" > ${HOME}/runtime/ssh-audit/audit_trail
+                ${HOME}/services/email/SendEmail.sh "SSH CONNECTION FROM A NEW IP ADDRESS" "There has been a new connection from an unknown IP ${ssh_client_ip} to machine $(${HOSTNAME})" "ERROR"
         fi
 done

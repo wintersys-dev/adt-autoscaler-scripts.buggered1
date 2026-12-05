@@ -1,11 +1,15 @@
 #!/bin/sh
-#######################################################################################
-# Author : Peter Winter
-# Date   : 13/06/2016
-# Description : This script will delete a DNS A record using the 'record id' to delete it
-########################################################################################
+#: Name:        DeleteRecord.sh
+#: Purpose:     Wintersys Agile Deployment Toolkit script (DeleteRecord.sh).
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       DeleteRecord.sh [options]
+#:              DeleteRecord.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,17 +19,21 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#####################################################################################
-#####################################################################################
-#set -x
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-HOME="`/bin/cat /home/homedir.dat`"
+HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 
 record_id="${2}"
 dns="${5}"
-domainurl="`${HOME}/utilities/config/ExtractConfigValue.sh 'WEBSITEURL' | /usr/bin/cut -d'.' -f2-`"
+domainurl="$(${HOME}/utilities/config/ExtractConfigValue.sh 'WEBSITEURL' | "${CUT}" -d'.' -f2-)"
 
 
-	export VULTR_API_KEY="`/bin/ls ${HOME}/.config/VULTRAPIKEY:* | /usr/bin/awk -F':' '{print $NF}'`"
-	/usr/bin/vultr dns record delete ${domainurl} ${record_id} --config /root/.dns-vultr-cli.yaml 
+	export VULTR_API_KEY="$(${LS} ${HOME}/.config/VULTRAPIKEY:* | ${AWK} -F':' '{print $NF}')"
+	"${VULTR}" dns record delete ${domainurl} ${record_id} --config /root/.dns-vultr-cli.yaml

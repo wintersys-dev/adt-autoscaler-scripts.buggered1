@@ -2,7 +2,7 @@
 #: Name:        InitialiseCron.sh
 #: Purpose:     Generates and installs the root crontab schedule for an autoscaler machine.
 #: Author:      Peter Winter
-#: Date:        25/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       InitialiseCron.sh
@@ -16,6 +16,7 @@
 #:
 #: Dependencies:
 #:   - /home/homedir.dat
+#:   - ${HOME}/utilities/config/Environment.sh
 #:   - ${HOME}/utilities/config/ExtractConfigValue.sh
 #:   - ${HOME}/utilities/config/ExtractBuildStyleValues.sh
 #:   - ${HOME}/utilities/config/CheckBuildStyle.sh
@@ -47,24 +48,26 @@ set -e
 # Render self-extracting help documentation when -h or --help is supplied
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
-        exit 0
+	grep '^#:' "$0" | cut -c 4-
+	exit 0
 fi
 
 # Resolve the autoscaler toolkit root directory from /home/homedir.dat
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+	HOME="$(cat /home/homedir.dat)"
 else
-        /bin/echo "Error: Autoscaler home configuration file missing at /home/homedir.dat" >&2
-        exit 1
+	echo "Error: Autoscaler home configuration file missing at /home/homedir.dat" >&2
+	exit 1
 fi
 
 if [ -z "${HOME}" ] || [ ! -d "${HOME}" ]
 then
-        /bin/echo "Error: Resolved HOME directory '${HOME}' is invalid." >&2
-        exit 1
+	echo "Error: Resolved HOME directory '${HOME}' is invalid." >&2
+	exit 1
 fi
+
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 
 # Verify required configuration helpers exist before building crontab
 config_extractor="${HOME}/utilities/config/ExtractConfigValue.sh"
@@ -73,15 +76,15 @@ style_checker="${HOME}/utilities/config/CheckBuildStyle.sh"
 
 if [ ! -x "${config_extractor}" ] || [ ! -x "${style_extractor}" ] || [ ! -x "${style_checker}" ]
 then
-        /bin/echo "Error: One or more configuration helper scripts are missing or not executable under ${HOME}/utilities/config/" >&2
-        exit 1
+	"${ECHO}" "Error: One or more configuration helper scripts are missing or not executable under ${HOME}/utilities/config/" >&2
+	exit 1
 fi
 
 # Build the new crontab in a temporary staging file before installing via crontab(1)
-tmp_cron="$(/bin/mktemp)"
+tmp_cron="$("${MKTEMP}")"
 cleanup()
 {
-        /bin/rm -f "${tmp_cron}"
+	"${RM}" -f "${tmp_cron}"
 }
 trap cleanup EXIT INT TERM HUP QUIT
 
@@ -90,117 +93,117 @@ MULTI_REGION="$("${config_extractor}" 'MULTIREGION')"
 SERVER_TIMEZONE_CONTINENT="$("${config_extractor}" 'SERVERTIMEZONECONTINENT')"
 SERVER_TIMEZONE_CITY="$("${config_extractor}" 'SERVERTIMEZONECITY')"
 
-if ( [ ! -d ${HOME}/runtime/logs/crontab ] )
+if [ ! -d "${HOME}/runtime/logs/crontab" ]
 then
-        /bin/mkdir -p ${HOME}/runtime/logs/crontab 
+	"${MKDIR}" -p "${HOME}/runtime/logs/crontab"
 fi
 
 logging=" >>${HOME}/runtime/logs/crontab/log.out 2>>${HOME}/runtime/logs/crontab/err.out "
 
 # Write global cron environment headers
 {
-        /bin/echo "MAILTO=''"
-        /bin/echo "HOME=${HOME}"
-        if [ -n "${SERVER_TIMEZONE_CONTINENT}" ] && [ -n "${SERVER_TIMEZONE_CITY}" ]
-        then
-                /bin/echo "TZ=:${SERVER_TIMEZONE_CONTINENT}/${SERVER_TIMEZONE_CITY}"
-        fi
+	"${ECHO}" "MAILTO=''"
+	"${ECHO}" "HOME=${HOME}"
+	if [ -n "${SERVER_TIMEZONE_CONTINENT}" ] && [ -n "${SERVER_TIMEZONE_CITY}" ]
+	then
+		"${ECHO}" "TZ=:${SERVER_TIMEZONE_CONTINENT}/${SERVER_TIMEZONE_CITY}"
+	fi
 } > "${tmp_cron}"
 
 # Every minute tasks
 {
-        /bin/echo "*/1 * * * * ${HOME}/utilities/security/AuditSSHConnections.sh ${logging}"
-        /bin/echo "*/1 * * * * /bin/sleep 30 && ${HOME}/utilities/processing/UpdateIPs.sh ${logging}"
-        /bin/echo "*/1 * * * * ${HOME}/services/cron/SetupFirewallFromCron.sh ${logging}"
-        /bin/echo "*/1 * * * * ${HOME}/utilities/housekeeping/RemoveExpiredLocks.sh ${logging}"
-        /bin/echo "*/1 * * * * ${HOME}/utilities/status/MonitorForOverload.sh ${logging}"
-        /bin/echo "*/1 * * * * ${HOME}/utilities/status/CheckNetworkManagerStatus.sh ${logging}"
-        /bin/echo "*/1 * * * * ${HOME}/services/cron/PerformEmergencyRestorationFromCron.sh ${logging}"
+	"${ECHO}" "*/1 * * * * ${HOME}/utilities/security/AuditSSHConnections.sh ${logging}"
+	"${ECHO}" "*/1 * * * * ${SLEEP} 30 && ${HOME}/utilities/processing/UpdateIPs.sh ${logging}"
+	"${ECHO}" "*/1 * * * * ${HOME}/services/cron/SetupFirewallFromCron.sh ${logging}"
+	"${ECHO}" "*/1 * * * * ${HOME}/utilities/housekeeping/RemoveExpiredLocks.sh ${logging}"
+	"${ECHO}" "*/1 * * * * ${HOME}/utilities/status/MonitorForOverload.sh ${logging}"
+	"${ECHO}" "*/1 * * * * ${HOME}/utilities/status/CheckNetworkManagerStatus.sh ${logging}"
+	"${ECHO}" "*/1 * * * * ${HOME}/services/cron/PerformEmergencyRestorationFromCron.sh ${logging}"
 } >> "${tmp_cron}"
 
 if [ "${MULTI_REGION}" = "1" ]
 then
-        /bin/echo "*/1 * * * * ${HOME}/services/dbaas/AdjustDBaaSFirewall.sh ${logging}" >> "${tmp_cron}"
+	"${ECHO}" "*/1 * * * * ${HOME}/services/dbaas/AdjustDBaaSFirewall.sh ${logging}" >> "${tmp_cron}"
 fi
 
 # Every 2 minutes tasks
 {
-        #/bin/echo "*/2 * * * * ${HOME}/services/cron/PerformScalingFromCron.sh"
-        /bin/echo "*/2 * * * * ${HOME}/services/cron/ProcessScalingEventsFromCron.sh ${logging}"
-        /bin/echo "*/2 * * * * ${HOME}/services/cron/MonitorForWebsiteDeathFromCron.sh ${logging}"
+	#"${ECHO}" "*/2 * * * * ${HOME}/services/cron/PerformScalingFromCron.sh"
+	"${ECHO}" "*/2 * * * * ${HOME}/services/cron/ProcessScalingEventsFromCron.sh ${logging}"
+	"${ECHO}" "*/2 * * * * ${HOME}/services/cron/MonitorForWebsiteDeathFromCron.sh ${logging}"
 } >> "${tmp_cron}"
 
 # Every 3 minutes tasks
 {
-        #/bin/echo "*/3 * * * * ${HOME}/services/cron/DeadOrAliveFromCron.sh"
+	:
+	#"${ECHO}" "*/3 * * * * ${HOME}/services/cron/DeadOrAliveFromCron.sh"
 } >> "${tmp_cron}"
 
 # Every 5 minutes tasks
 {
-        /bin/echo "*/5 * * * * /bin/sleep 23 && ${HOME}/services/security/firewall/MonitorFirewall.sh ${logging}"
-        /bin/echo "*/5 * * * * ${HOME}/autoscaler/RecordNumberOfWebserversRunning.sh ${logging}"
+	"${ECHO}" "*/5 * * * * ${SLEEP} 23 && ${HOME}/services/security/firewall/MonitorFirewall.sh ${logging}"
+	"${ECHO}" "*/5 * * * * ${HOME}/autoscaler/RecordNumberOfWebserversRunning.sh ${logging}"
 } >> "${tmp_cron}"
 
 # Every 10 minutes tasks
 {
-        /bin/echo "*/10 * * * * ${HOME}/utilities/security/EnforcePermissions.sh ${logging}"
-        /bin/echo "*/10 * * * * ${HOME}/utilities/status/MonitorCron.sh ${logging}"
+	"${ECHO}" "*/10 * * * * ${HOME}/utilities/security/EnforcePermissions.sh ${logging}"
+	"${ECHO}" "*/10 * * * * ${HOME}/utilities/status/MonitorCron.sh ${logging}"
 } >> "${tmp_cron}"
 
 # Hourly, daily, and maintenance tasks
 {
-        /bin/echo "@hourly ${HOME}/utilities/status/LoadMonitoring.sh ${logging}"
-        /bin/echo "30 3 * * * ${HOME}/utilities/housekeeping/RemoveExpiredLogs.sh ${logging}"
-        /bin/echo "22 4 * * * ${HOME}/utilities/software/UpdateSoftware.sh ${logging}"
-        /bin/echo "44 4 * * * ${HOME}/installation/UpdateAndUpgrade.sh ${logging}"
-        /bin/echo "@daily ${HOME}/utilities/housekeeping/ArchiveErrorLogs.sh ${logging}"
+	"${ECHO}" "@hourly ${HOME}/utilities/status/LoadMonitoring.sh ${logging}"
+	"${ECHO}" "30 3 * * * ${HOME}/utilities/housekeeping/RemoveExpiredLogs.sh ${logging}"
+	"${ECHO}" "22 4 * * * ${HOME}/utilities/software/UpdateSoftware.sh ${logging}"
+	"${ECHO}" "44 4 * * * ${HOME}/installation/UpdateAndUpgrade.sh ${logging}"
+	"${ECHO}" "@daily ${HOME}/utilities/housekeeping/ArchiveErrorLogs.sh ${logging}"
 } >> "${tmp_cron}"
 
 # Reboot tasks
 {
-        /bin/echo "@reboot ${HOME}/utilities/housekeeping/RemoveExpiredLocks.sh reboot ${logging}"
-        /bin/echo "@reboot ${HOME}/utilities/status/LoadMonitoring.sh 'reboot' ${logging}"
-        /bin/echo "@reboot ${HOME}/utilities/status/CheckNetworkManagerStatus.sh ${logging}"
-        /bin/echo "@reboot ${HOME}/services/datastore/config/ActivateConfigDatastore.sh ${logging}"
+	"${ECHO}" "@reboot ${HOME}/utilities/housekeeping/RemoveExpiredLocks.sh reboot ${logging}"
+	"${ECHO}" "@reboot ${HOME}/utilities/status/LoadMonitoring.sh 'reboot' ${logging}"
+	"${ECHO}" "@reboot ${HOME}/utilities/status/CheckNetworkManagerStatus.sh ${logging}"
+	"${ECHO}" "@reboot ${HOME}/services/datastore/config/ActivateConfigDatastore.sh ${logging}"
 } >> "${tmp_cron}"
 
-datastore_style="$("${style_extractor}" "DATASTORECONFIGSTYLE" | /usr/bin/awk -F':' '{print $NF}')"
+datastore_style="$("${style_extractor}" "DATASTORECONFIGSTYLE" | "${AWK}" -F':' '{print $NF}')"
 case "${datastore_style}" in
-        lightweight)
-                /bin/echo "@reboot ${HOME}/services/datastore/config/ActivateConfigDatastoreLightweight.sh ${logging}" >> "${tmp_cron}"
-                ;;
-        heavyweight)
-                /bin/echo "@reboot ${HOME}/services/datastore/config/ActivateConfigDatastoreHeavyweight.sh ${logging}" >> "${tmp_cron}"
-                ;;
+	lightweight)
+		"${ECHO}" "@reboot ${HOME}/services/datastore/config/ActivateConfigDatastoreLightweight.sh ${logging}" >> "${tmp_cron}"
+		;;
+	heavyweight)
+		"${ECHO}" "@reboot ${HOME}/services/datastore/config/ActivateConfigDatastoreHeavyweight.sh ${logging}" >> "${tmp_cron}"
+		;;
 esac
 
 # Optional scheduled virus scan based on build style
 if [ "$("${style_checker}" 'VIRUSSCANNER:')" = "1" ]
 then
-        periodicity="$("${style_extractor}" 'VIRUSSCANNER' | /usr/bin/awk -F':' '{print $NF}')"
-        case "${periodicity}" in
-                daily|weekly|monthly)
-                        /bin/echo "@${periodicity} /bin/sleep \$(/usr/bin/shuf -i1-1000 -n1) && /usr/bin/nice -n 15 ${HOME}/utilities/security/VirusScan.sh ${logging}" >> "${tmp_cron}"
-                        ;;
-        esac
+	periodicity="$("${style_extractor}" 'VIRUSSCANNER' | "${AWK}" -F':' '{print $NF}')"
+	case "${periodicity}" in
+		daily|weekly|monthly)
+			"${ECHO}" "@${periodicity} ${SLEEP} \$(${SHUF} -i1-1000 -n1) && ${NICE} -n 15 ${HOME}/utilities/security/VirusScan.sh ${logging}" >> "${tmp_cron}"
+			;;
+	esac
 fi
 
 # Install the staged crontab safely via crontab(1)
-if ! /usr/bin/crontab "${tmp_cron}"
+if ! "${CRONTAB}" "${tmp_cron}"
 then
-        /bin/echo "Error: Failed to install root crontab from staging file." >&2
-        exit 1
+	"${ECHO}" "Error: Failed to install root crontab from staging file." >&2
+	exit 1
 fi
 
 # Restart the cron daemon to apply schedule changes cleanly
 service_runner="${HOME}/utilities/processing/RunServiceCommand.sh"
 if [ -x "${service_runner}" ]
 then
-        "${service_runner}" "cron" restart
+	"${service_runner}" "cron" restart
 else
-        /bin/echo "Error: Service runner missing or not executable at ${service_runner}" >&2
-        exit 1
+	"${ECHO}" "Error: Service runner missing or not executable at ${service_runner}" >&2
+	exit 1
 fi
 
 exit 0
-

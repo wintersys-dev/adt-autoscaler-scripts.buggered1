@@ -1,11 +1,15 @@
 #!/bin/sh
-######################################################################################################
-# Description: This script will install the linode cli
-# Author: Peter Winter
-# Date: 17/01/2017
-#######################################################################################################
+#: Name:        InstallLinodeCLI.sh
+#: Purpose:     This script will install the linode cli
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       InstallLinodeCLI.sh [options]
+#:              InstallLinodeCLI.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,22 +19,30 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#######################################################################################################
-#######################################################################################################
-#set -x
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-USER_HOME="`/usr/bin/awk -F: '{ print $1}' /etc/passwd | /bin/grep "X*X"`"
-export HOME="/home/${USER_HOME}" | /usr/bin/tee -a ~/.bashrc
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
 
-if ( [ "${1}" != "" ] )
+USER_HOME="$(${AWK} -F: '{ print $1}' /etc/passwd | "${GREP}" "X*X")"
+export HOME="/home/${USER_HOME}" | "${TEE}" -a ~/.bashrc
+
+if [ "${1}" != "" ]
 then
 	buildos="${1}"
 fi
 
-if ( [ "${buildos}" = "" ] )
+if [ "${buildos}" = "" ]
 then
-	BUILDOS="`${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDOS'`"
+	BUILDOS="$(${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDOS')"
 else 
 	BUILDOS="${buildos}"
 fi
@@ -38,19 +50,19 @@ fi
 manager=""
 options=""
 tail_options=""
-if ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | /usr/bin/awk -F':' '{print $NF}'`" = "apt" ] )
+if [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | ${AWK} -F':' '{print $NF}')" = "apt" ]
 then
-	manager="/usr/bin/apt"
+	manager="${APT}"
 	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | /usr/bin/awk -F':' '{print $NF}'`" = "apt-get" ] )
+elif [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | ${AWK} -F':' '{print $NF}')" = "apt-get" ]
 then
-	manager="/usr/bin/apt-get"
+	manager="${APT_GET}"
 	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | /usr/bin/awk -F':' '{print $NF}'`" = "nala" ] )
+elif [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | ${AWK} -F':' '{print $NF}')" = "nala" ]
 then
 	manager="${HOME}/installation/nala_wrapper.sh"
 	tail_options="-y"
-elif ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | /usr/bin/awk -F':' '{print $NF}'`" = "aptitude" ] )
+elif [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | ${AWK} -F':' '{print $NF}')" = "aptitude" ]
 then
         manager="${HOME}/installation/aptitude_wrapper.sh"
         options="-y -o Dpkg::Options::='--force-confdef' -o Dpkg::Options::='--force-confold'"
@@ -60,34 +72,34 @@ export DEBIAN_FRONTEND=noninteractive
 install_command="${manager} ${options} install " 
 
 count="0"
-while ( [ ! -f /usr/local/bin/linode-cli ] && [ "${count}" -lt "5" ] )
+while [ ! -f /usr/local/bin/linode-cli ] && [ "${count}" -lt "5" ]
 do
-	if ( [ "${BUILDOS}" = "ubuntu" ] )
+	if [ "${BUILDOS}" = "ubuntu" ]
 	then
-       if ( [ "`/bin/grep "^CLOUDCLITOOL:*" ${HOME}/runtime/software.dat | /bin/grep CLOUDCLITOOL:linode-cli:snap`" != "" ] )
+       if [ "$(${GREP} "^CLOUDCLITOOL:*" ${HOME}/runtime/software.dat | ${GREP} CLOUDCLITOOL:linode-cli:snap)" != "" ]
         then
                 eval ${install_command} snapd ${tail_options}
 				${HOME}/utilities/processing/RunServiceCommand.sh snapd restart
-                snap="`/usr/bin/whereis snap | /usr/bin/awk -F':' '{print $NF}' | /usr/bin/awk '{print $1}'`"
+                snap="$(${WHEREIS} snap | ${AWK} -F':' '{print $NF}' | "${AWK}" '{print $1}')"
                 ${snap} install linode-cli
-                /usr/bin/ln -s /snap/bin/linode-cli /usr/local/bin/linode-cli
-        elif ( [ "`/bin/grep "^CLOUDCLITOOL:*" ${HOME}/runtime/software.dat | /bin/grep CLOUDCLITOOL:linode-cli:pipx`" != "" ] )
+                "${LN}" -s /snap/bin/linode-cli /usr/local/bin/linode-cli
+        elif [ "$(${GREP} "^CLOUDCLITOOL:*" ${HOME}/runtime/software.dat | ${GREP} CLOUDCLITOOL:linode-cli:pipx)" != "" ]
         then
                 eval ${install_command} pipx ${tail_options}
-                if ( [ -f /usr/local/bin/linode-cli ] )
+                if [ -f /usr/local/bin/linode-cli ]
                 then
-                        /usr/bin/pipx upgrade linode-cli 
+                        "${PIPX}" upgrade linode-cli 
                 else
-                        /usr/bin/pipx install linode-cli 
-                        /usr/bin/pipx ensurepath
+                        "${PIPX}" install linode-cli 
+                        "${PIPX}" ensurepath
                        # /usr/bin/ln -s /root/.local/bin/linode-cli /usr/local/bin/linode-cli
-						/bin/ln -s ${HOME}/.local/share/pipx/venvs/linode-cli/bin/linode-cli /usr/local/bin/linode-cli
+						"${LN}" -s ${HOME}/.local/share/pipx/venvs/linode-cli/bin/linode-cli /usr/local/bin/linode-cli
                 fi
-		elif ( [ "`/bin/grep "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | /bin/grep CLOUDCLITOOL:linode-cli:pip`" != "" ] )
+		elif [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:linode-cli:pip)" != "" ]
 		then
-			if ( [ ! -d ${HOME}/runtime/linode-env ] )
+			if [ ! -d ${HOME}/runtime/linode-env ]
 			then
-				/bin/mkdir -p ${HOME}/runtime/linode-env
+				"${MKDIR}" -p ${HOME}/runtime/linode-env
 			fi
 
 			${install_command} python3 python3-venv python3-pip ${tail_options}
@@ -98,40 +110,40 @@ do
             pip install linode-cli
             pip install boto3
 
-            /bin/echo "HOME=`/bin/cat /home/homedir.dat`" >  /usr/local/bin/linode-cli
-            /bin/echo ". ${HOME}/runtime/linode-env/bin/activate" >> /usr/local/bin/linode-cli
-            /bin/echo 'exec  ${HOME}/runtime/linode-env/bin/linode-cli "$@"' >> /usr/local/bin/linode-cli
-            /bin/chown root:root /usr/local/bin/linode-cli
-            /bin/chmod 750 /usr/local/bin/linode-cli											
+            "${ECHO}" "HOME=$(${CAT} /home/homedir.dat)" >  /usr/local/bin/linode-cli
+            "${ECHO}" ". ${HOME}/runtime/linode-env/bin/activate" >> /usr/local/bin/linode-cli
+            "${ECHO}" 'exec  ${HOME}/runtime/linode-env/bin/linode-cli "$@"' >> /usr/local/bin/linode-cli
+            "${CHOWN}" root:root /usr/local/bin/linode-cli
+            "${CHMOD}" 750 /usr/local/bin/linode-cli											
 		fi
 	fi
 
-	if ( [ "${BUILDOS}" = "debian" ] )
+	if [ "${BUILDOS}" = "debian" ]
 	then
-		if ( [ "`/bin/grep "^CLOUDCLITOOL:*" ${HOME}/runtime/software.dat | /bin/grep CLOUDCLITOOL:linode-cli:snap`" != "" ] )
+		if [ "$(${GREP} "^CLOUDCLITOOL:*" ${HOME}/runtime/software.dat | ${GREP} CLOUDCLITOOL:linode-cli:snap)" != "" ]
         then
                 eval ${install_command} snapd ${tail_options}
 				${HOME}/utilities/processing/RunServiceCommand.sh snapd restart
-                snap="`/usr/bin/whereis snap | /usr/bin/awk -F':' '{print $NF}' | /usr/bin/awk '{print $1}'`"
+                snap="$(${WHEREIS} snap | ${AWK} -F':' '{print $NF}' | "${AWK}" '{print $1}')"
                 ${snap} install linode-cli
-                /usr/bin/ln -s /snap/bin/linode-cli /usr/local/bin/linode-cli
-        elif ( [ "`/bin/grep "^CLOUDCLITOOL:*" ${HOME}/runtime/software.dat | /bin/grep CLOUDCLITOOL:linode-cli:pip`" != "" ] )
+                "${LN}" -s /snap/bin/linode-cli /usr/local/bin/linode-cli
+        elif [ "$(${GREP} "^CLOUDCLITOOL:*" ${HOME}/runtime/software.dat | ${GREP} CLOUDCLITOOL:linode-cli:pip)" != "" ]
         then
                 eval ${install_command} pipx ${tail_options}
-                if ( [ -f /usr/local/bin/linode-cli ] )
+                if [ -f /usr/local/bin/linode-cli ]
                 then
-                        /usr/bin/pipx upgrade linode-cli 
+                        "${PIPX}" upgrade linode-cli 
                 else
-                        /usr/bin/pipx install linode-cli 
-                        /usr/bin/pipx ensurepath
+                        "${PIPX}" install linode-cli 
+                        "${PIPX}" ensurepath
                        # /usr/bin/ln -s /root/.local/bin/linode-cli /usr/local/bin/linode-cli
-					   /bin/ln -s ${HOME}/.local/share/pipx/venvs/linode-cli/bin/linode-cli /usr/local/bin/linode-cli
+					   "${LN}" -s ${HOME}/.local/share/pipx/venvs/linode-cli/bin/linode-cli /usr/local/bin/linode-cli
                 fi
-		elif ( [ "`/bin/grep "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | /bin/grep CLOUDCLITOOL:linode-cli:pip`" != "" ] )
+		elif [ "$(${GREP} "^CLOUDCLITOOL:*" ${BUILD_HOME}/configuration/software.dat | ${GREP} CLOUDCLITOOL:linode-cli:pip)" != "" ]
 		then
-			if ( [ ! -d ${HOME}/runtime/linode-env ] )
+			if [ ! -d ${HOME}/runtime/linode-env ]
 			then
-				/bin/mkdir -p ${HOME}/runtime/linode-env
+				"${MKDIR}" -p ${HOME}/runtime/linode-env
 			fi
 
 			${install_command} python3 python3-venv python3-pip ${tail_options}
@@ -142,21 +154,19 @@ do
             pip install linode-cli
             pip install boto3
 
-            /bin/echo "HOME=`/bin/cat /home/homedir.dat`" >  /usr/local/bin/linode-cli
-            /bin/echo ". ${HOME}/runtime/linode-env/bin/activate" >> /usr/local/bin/linode-cli
-            /bin/echo 'exec  ${HOME}/runtime/linode-env/bin/linode-cli "$@"' >> /usr/local/bin/linode-cli
-            /bin/chown root:root /usr/local/bin/linode-cli
-            /bin/chmod 750 /usr/local/bin/linode-cli											
+            "${ECHO}" "HOME=$(${CAT} /home/homedir.dat)" >  /usr/local/bin/linode-cli
+            "${ECHO}" ". ${HOME}/runtime/linode-env/bin/activate" >> /usr/local/bin/linode-cli
+            "${ECHO}" 'exec  ${HOME}/runtime/linode-env/bin/linode-cli "$@"' >> /usr/local/bin/linode-cli
+            "${CHOWN}" root:root /usr/local/bin/linode-cli
+            "${CHMOD}" 750 /usr/local/bin/linode-cli											
 		fi
-		count="`/usr/bin/expr ${count} + 1`"
+		count="$((count + 1))"
 	fi
 done
 
-if ( [ ! -x /usr/local/bin/linode-cli ] && [ "${count}" = "5" ] )
+if [ ! -x /usr/local/bin/linode-cli ] && [ "${count}" = "5" ]
 then
 	${HOME}/services/email/SendEmail.sh "INSTALLATION ERROR LINODE-CLI" "I believe that linode cli hasn't installed correctly, please investigate" "ERROR"
 else
-	/bin/touch ${HOME}/runtime/installedsoftware/InstallLinodeCLI.sh	
+	"${TOUCH}" ${HOME}/runtime/installedsoftware/InstallLinodeCLI.sh	
 fi
-
-

@@ -2,29 +2,25 @@
 #: Name:        ListRepository.sh
 #: Purpose:     Orchestrates remote repository status checks across configured Git providers.
 #: Author:      Peter Winter
-#: Date:        22/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       ListRepository.sh <repository_name> [repository_provider] [repository_ownername]
 #:              ListRepository.sh [-h|--help]
-#:
-#: Parameters:
-#:   $1         [Required] The name/slug of the repository to inspect.
-#:   $2         [Optional] The Git provider name (e.g. bitbucket, github, gitlab).
-#:   $3         [Optional] The workspace or repository owner name.
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/utilities/config/ExtractConfigValue.sh
-#:   - ${HOME}/services/git/${repository_provider}/ListRepository.sh
-#:   - External binaries: cat, echo, grep, cut
-#:
-#: Exit Codes:
-#:   0          Repository check delegated and completed cleanly by provider sub-driver
-#:   1          Missing arguments, layout faults, missing/non-executable sub-driver, or check failure
+#:              Parameters:
+#:              $1         [Required] The name/slug of the repository to inspect.
+#:              $2         [Optional] The Git provider name (e.g. bitbucket, github, gitlab).
+#:              $3         [Optional] The workspace or repository owner name.
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/utilities/config/ExtractConfigValue.sh
+#:              - ${HOME}/services/git/${repository_provider}/ListRepository.sh
+#:              - External binaries: cat, echo, grep, cut
+#:              Exit Codes:
+#:              0          Repository check delegated and completed cleanly by provider sub-driver
+#:              1          Missing arguments, layout faults, missing/non-executable sub-driver, or check failure
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -39,31 +35,30 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-
-# Exit immediately if any command exits with a non-zero status
 set -e
 
 # Render self-extracting help documentation when -h or --help is supplied
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
+        "${GREP}" '^#:' "$0" | "${CUT}" -c 4-
         exit 0
 fi
 
 # Resolve the toolkit root directory from the server tracking file
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 else
-        /bin/echo "Application root configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application root configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 # Validate minimum required positional arguments
 if [ -z "${1}" ]
 then
-        /bin/echo "Error: <repository_name> argument is required" >&2
-        /bin/echo "Usage: $0 <repository_name> [repository_provider] [repository_ownername]" >&2
+        "${ECHO}" "Error: <repository_name> argument is required" >&2
+        "${ECHO}" "Usage: $0 <repository_name> [repository_provider] [repository_ownername]" >&2
         exit 1
 fi
 
@@ -74,7 +69,7 @@ repository_ownername="${3:-$("${HOME}/utilities/config/ExtractConfigValue.sh" 'A
 # Ensure optional parameters resolved cleanly either via CLI or environment fallback
 if [ -z "${repository_provider}" ] || [ -z "${repository_ownername}" ]
 then
-        /bin/echo "Error: Could not resolve repository_provider or repository_ownername from arguments or toolkit configuration" >&2
+        "${ECHO}" "Error: Could not resolve repository_provider or repository_ownername from arguments or toolkit configuration" >&2
         exit 1
 fi
 
@@ -83,13 +78,13 @@ provider_script="${HOME}/services/git/${repository_provider}/ListRepository.sh"
 
 if [ ! -f "${provider_script}" ]
 then
-        /bin/echo "Error: Git provider script not found at ${provider_script}" >&2
+        "${ECHO}" "Error: Git provider script not found at ${provider_script}" >&2
         exit 1
 fi
 
 if [ ! -x "${provider_script}" ]
 then
-        /bin/echo "Error: Git provider script at ${provider_script} is not executable." >&2
+        "${ECHO}" "Error: Git provider script at ${provider_script} is not executable." >&2
         exit 1
 fi
 
@@ -101,11 +96,8 @@ set -e
 
 if [ "${exit_code}" -ne 0 ]
 then
-        /bin/echo "Error: ${provider_script} returned error code ${exit_code}." >&2
+        "${ECHO}" "Error: ${provider_script} returned error code ${exit_code}." >&2
         exit 1
 fi
 
 exit 0
-
-
-

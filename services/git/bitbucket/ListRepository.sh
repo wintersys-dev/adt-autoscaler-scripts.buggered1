@@ -2,28 +2,24 @@
 #: Name:        ListRepository.sh
 #: Purpose:     Checks whether a Bitbucket repository is "full", "empty", or "none".
 #: Author:      Peter Winter
-#: Date:        22/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       ListRepository.sh <repository_name> <repository_ownername>
 #:              ListRepository.sh [-h|--help]
-#:
-#: Parameters:
-#:   $1         [Required] The name/slug of the repository to inspect.
-#:   $2         [Required] The Bitbucket workspace or repository owner name.
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/runtime/software.dat
-#:   - ${HOME}/services/git/bitbucket/${orchestration_tool}/list_repository.sh
-#:   - External binaries: awk, cat, cut, echo, grep, tr
-#:
-#: Exit Codes:
-#:   0          Repository state ("full", "empty", or "none") printed to stdout
-#:   1          Missing arguments, layout faults, configuration errors, or worker failure
+#:              Parameters:
+#:              $1         [Required] The name/slug of the repository to inspect.
+#:              $2         [Required] The Bitbucket workspace or repository owner name.
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/runtime/software.dat
+#:              - ${HOME}/services/git/bitbucket/${orchestration_tool}/list_repository.sh
+#:              - External binaries: awk, cat, cut, echo, grep, tr
+#:              Exit Codes:
+#:              0          Repository state ("full", "empty", or "none") printed to stdout
+#:              1          Missing arguments, layout faults, configuration errors, or worker failure
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -38,27 +34,27 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-
 set -e
 
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
+        "${GREP}" '^#:' "$0" | "${CUT}" -c 4-
         exit 0
 fi
 
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 else
-        /bin/echo "Application framework configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application framework configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 if [ -z "${1}" ] || [ -z "${2}" ]
 then
-        /bin/echo "Error: Repository name and repository ownername arguments are required." >&2
-        /bin/echo "Usage: $0 <repository_name> <repository_ownername>" >&2
+        "${ECHO}" "Error: Repository name and repository ownername arguments are required." >&2
+        "${ECHO}" "Usage: $0 <repository_name> <repository_ownername>" >&2
         exit 1
 fi
 
@@ -68,15 +64,15 @@ repository_ownername="${2}"
 software_file="${HOME}/runtime/software.dat"
 if [ ! -f "${software_file}" ] || [ ! -r "${software_file}" ]
 then
-        /bin/echo "Error: Cannot read software configuration file at ${software_file}" >&2
+        "${ECHO}" "Error: Cannot read software configuration file at ${software_file}" >&2
         exit 1
 fi
 
-orchestration_tool="$(/usr/bin/awk -F':' '/^ORCHESTRATION_TOOL:/ {print $NF}' "${software_file}" 2>/dev/null | /bin/tr -d ' ')"
+orchestration_tool="$(${AWK} -F':' '/^ORCHESTRATION_TOOL:/ {print $NF}' "${software_file}" 2>/dev/null | "${TR}" -d ' ')"
 
 if [ -z "${orchestration_tool}" ]
 then
-        /bin/echo "Error: ORCHESTRATION_TOOL not found in ${software_file}" >&2
+        "${ECHO}" "Error: ORCHESTRATION_TOOL not found in ${software_file}" >&2
         exit 1
 fi
 
@@ -84,7 +80,7 @@ worker_script="${HOME}/services/git/bitbucket/${orchestration_tool}/list_reposit
 
 if [ ! -x "${worker_script}" ]
 then
-        /bin/echo "Error: Provider repository check script not found or not executable at ${worker_script}" >&2
+        "${ECHO}" "Error: Provider repository check script not found or not executable at ${worker_script}" >&2
         exit 1
 fi
 
@@ -97,20 +93,19 @@ if [ "${worker_status}" -eq 0 ] && [ -n "${output}" ]
 then
         case "${output}" in
                 full|empty|none)
-                        /bin/echo "${output}"
+                        "${ECHO}" "${output}"
                         exit 0
                         ;;
                 *)
-                        /bin/echo "none"
-                        /bin/echo "Error: Unexpected repository state returned: ${output}" >&2
+                        "${ECHO}" "none"
+                        "${ECHO}" "Error: Unexpected repository state returned: ${output}" >&2
                         exit 1
                         ;;
         esac
 else
-        /bin/echo "none"
-        /bin/echo "Repository check failed for ${repository_ownername}/${repository_name}. Check your API token or configuration." >&2
+        "${ECHO}" "none"
+        "${ECHO}" "Repository check failed for ${repository_ownername}/${repository_name}. Check your API token or configuration." >&2
         exit 1
 fi
 
 exit 0
-

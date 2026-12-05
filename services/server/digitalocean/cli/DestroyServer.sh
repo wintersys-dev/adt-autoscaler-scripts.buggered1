@@ -1,11 +1,15 @@
 #!/bin/sh
-#######################################################################################################
-# Author : Peter Winter
-# Date   : 13/06/2016
-# Description : This script destroys a machine based on ip address and cleans up after it is destroyed
-#######################################################################################################
+#: Name:        DestroyServer.sh
+#: Purpose:     Wintersys Agile Deployment Toolkit script (DestroyServer.sh).
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       DestroyServer.sh [options]
+#:              DestroyServer.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,28 +19,36 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#######################################################################################################
-#######################################################################################################
-#set -x
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-export HOME="`/bin/cat /home/homedir.dat`"
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
+export HOME="$(${CAT} /home/homedir.dat)"
 
 server_ip="${1}"
-private_server_ip="`${HOME}/services/server/GetServerPrivateIPAddressByIP.sh ${server_ip}}`"
+private_server_ip="$(${HOME}/services/server/GetServerPrivateIPAddressByIP.sh ${server_ip}})"
 
 
-	if ( [ "${server_ip}" != "" ] )
+	if [ "${server_ip}" != "" ]
 	then
-		server_to_delete="`${HOME}/services/server/GetServerName.sh ${server_ip}`"
-		server_id="`/usr/local/bin/doctl -o json compute droplet list | /usr/bin/jq -r '.[] | select (.name == "'${server_to_delete}'" ).id'`"
+		server_to_delete="$(${HOME}/services/server/GetServerName.sh ${server_ip})"
+		server_id="$(/usr/local/bin/doctl -o json compute droplet list | ${JQ} -r '.[] | select (.name == "'${server_to_delete}'" ).id')"
 		/usr/local/bin/doctl -force compute droplet delete ${server_id} 
 
 		${HOME}/services/datastore/config/wrapper/DeleteFromDatastore.sh "config"  "webserverips/${private_server_ip}"
 		${HOME}/services/datastore/config/wrapper/DeleteFromDatastore.sh "config"  "webserverpublicips/${server_ip}"
 
-		if ( [ -f ${HOME}/runtime/POTENTIAL_STALLED_BUILD:${server_ip} ] )
+		if [ -f ${HOME}/runtime/POTENTIAL_STALLED_BUILD:${server_ip} ]
 		then
-			/bin/rm ${HOME}/runtime/POTENTIAL_STALLED_BUILD:${server_ip}
+			"${RM}" ${HOME}/runtime/POTENTIAL_STALLED_BUILD:${server_ip}
 		fi
 	fi

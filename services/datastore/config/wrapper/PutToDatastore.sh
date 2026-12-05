@@ -1,12 +1,15 @@
 #!/bin/sh
-#####################################################################################
-# Author: Peter Winter
-# Date :  9/4/2016
-# Description: This abstracts the putting of a file so that ultimate implementation is 
-# not known by the calling script
-#####################################################################################
+#: Name:        PutToDatastore.sh
+#: Purpose:     This abstracts the putting of a file so that ultimate implementation is
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       PutToDatastore.sh [options]
+#:              PutToDatastore.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -16,10 +19,18 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-####################################################################################
-#set -x
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
 
 bucket_type="${1}"
 file_to_put="${2}"
@@ -28,30 +39,30 @@ mode="${4}"
 delete="${5}"
 additional_specifier="${6}"
 
-if ( [ "${place_to_put}" = "root" ] )
+if [ "${place_to_put}" = "root" ]
 then
         place_to_put=""
 fi
 
-if ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "DATASTORECONFIGSTYLE" | /usr/bin/awk -F':' '{print $NF}'`" = "tool" ] )
+if [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "DATASTORECONFIGSTYLE" | ${AWK} -F':' '{print $NF}')" = "tool" ]
 then
         ${HOME}/services/datastore/operations/PutToDatastore.sh "${bucket_type}" "${file_to_put}" "${place_to_put}" "${mode}" "${delete}" "${additional_specifier}"
-elif ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "DATASTORECONFIGSTYLE" | /usr/bin/awk -F':' '{print $NF}'`" = "lightweight" ] ||  [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "DATASTORECONFIGSTYLE" | /usr/bin/awk -F':' '{print $NF}'`" = "heavyweight" ] )
+elif [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "DATASTORECONFIGSTYLE" | ${AWK} -F':' '{print $NF}')" = "lightweight" ] ||  [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "DATASTORECONFIGSTYLE" | "${AWK}" -F':' '{print $NF}')" = "heavyweight" ]
 then
-        if ( [ ! -d /var/lib/adt-config/${place_to_put} ] )
+        if [ ! -d /var/lib/adt-config/${place_to_put} ]
         then
-                /bin/mkdir -p /var/lib/adt-config/${place_to_put}
+                "${MKDIR}" -p /var/lib/adt-config/${place_to_put}
         fi
         
-        if ( [ -f ${file_to_put} ] )
+        if [ -f ${file_to_put} ]
         then
-                /bin/cp ${file_to_put} /var/lib/adt-config/${place_to_put}
+                "${CP}" ${file_to_put} /var/lib/adt-config/${place_to_put}
         else
-                if ( [ "${place_to_put}" != "" ] )
+                if [ "${place_to_put}" != "" ]
                 then
-                        /bin/touch /var/lib/adt-config/${place_to_put}/${file_to_put}
+                        "${TOUCH}" /var/lib/adt-config/${place_to_put}/${file_to_put}
                 else
-                        /bin/touch /var/lib/adt-config/${file_to_put}
+                        "${TOUCH}" /var/lib/adt-config/${file_to_put}
                 fi
         fi
 fi

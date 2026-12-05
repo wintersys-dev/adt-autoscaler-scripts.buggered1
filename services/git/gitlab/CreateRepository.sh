@@ -2,27 +2,24 @@
 #: Name:        CreateRepository.sh
 #: Purpose:     Creates a new private GitLab project and outputs its HTTPS clone URL.
 #: Author:      Peter Winter
-#: Date:        18/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       CreateRepository.sh <repository_owner> <repository_name>
-#:
-#: Parameters:
-#:   $1         [Required] The GitLab username or group path (repository owner).
-#:   $2         [Required] The name/slug of the project to create.
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/runtime/software.dat
-#:   - ${HOME}/services/git/gitlab/${orchestration_tool}/create_repository.sh
-#:   - External binaries: awk, cat, echo, jq, tr
-#:
-#: Exit Codes:
-#:   0          Project created cleanly and HTTPS clone URL printed to stdout
-#:   1          Missing arguments, layout faults, configuration errors, worker failure, or clone URL parse error
+#:              Parameters:
+#:              $1         [Required] The GitLab username or group path (repository owner).
+#:              $2         [Required] The name/slug of the project to create.
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/runtime/software.dat
+#:              - ${HOME}/services/git/gitlab/${orchestration_tool}/create_repository.sh
+#:              - External binaries: awk, cat, echo, jq, tr
+#:              Exit Codes:
+#:              0          Project created cleanly and HTTPS clone URL printed to stdout
+#:              1          Missing arguments, layout faults, configuration errors, worker failure, or clone URL parse error
+#:              CreateRepository.sh [-h|--help]
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -37,22 +34,28 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
 set -e
 
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 else
-        /bin/echo "Application framework configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application framework configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 # Input validation
 if [ -z "${1}" ] || [ -z "${2}" ]
 then
-        /bin/echo "Error: Repository owner and repository name arguments are required." >&2
-        /bin/echo "Usage: $0 <repository_owner> <repository_name>" >&2
+        "${ECHO}" "Error: Repository owner and repository name arguments are required." >&2
+        "${ECHO}" "Usage: $0 <repository_owner> <repository_name>" >&2
         exit 1
 fi
 
@@ -62,15 +65,15 @@ repository_name="${2}"
 software_file="${HOME}/runtime/software.dat"
 if [ ! -f "${software_file}" ] || [ ! -r "${software_file}" ]
 then
-        /bin/echo "Error: Cannot read software configuration file at ${software_file}" >&2
+        "${ECHO}" "Error: Cannot read software configuration file at ${software_file}" >&2
         exit 1
 fi
 
-orchestration_tool="$(/usr/bin/awk -F':' '/^ORCHESTRATION_TOOL:/ {print $NF}' "${software_file}" 2>/dev/null | /bin/tr -d ' ')"
+orchestration_tool="$(${AWK} -F':' '/^ORCHESTRATION_TOOL:/ {print $NF}' "${software_file}" 2>/dev/null | "${TR}" -d ' ')"
 
 if [ -z "${orchestration_tool}" ]
 then
-        /bin/echo "Error: ORCHESTRATION_TOOL not found in ${software_file}" >&2
+        "${ECHO}" "Error: ORCHESTRATION_TOOL not found in ${software_file}" >&2
         exit 1
 fi
 
@@ -82,17 +85,17 @@ set -e
 
 if [ "${curl_status}" -eq 0 ] && [ -n "${response}" ]
 then
-        output="$(/bin/echo "${response}" | /usr/bin/jq -r '.http_url_to_repo // empty')"
+        output="$(${ECHO} "${response}" | ${JQ} -r '.http_url_to_repo // empty')"
 
         if [ -z "${output}" ]
         then
-                /bin/echo "Error: Project created, but no HTTPS clone URL found for ${repository_owner}/${repository_name}." >&2
+                "${ECHO}" "Error: Project created, but no HTTPS clone URL found for ${repository_owner}/${repository_name}." >&2
                 exit 1
         else
-                /bin/echo "${output}"
+                "${ECHO}" "${output}"
         fi
 else
-        /bin/echo "Network request failed. Check your GitLab API token, owner, or project name." >&2
+        "${ECHO}" "Network request failed. Check your GitLab API token, owner, or project name." >&2
         exit 1
 fi
 

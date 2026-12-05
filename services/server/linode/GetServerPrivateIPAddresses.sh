@@ -2,28 +2,24 @@
 #: Name:        GetServerPrivateIPAddresses.sh
 #: Purpose:     Resolves private VPC IPv4 addresses for all Linode instances matching a server type/label.
 #: Author:      Peter Winter
-#: Date:        26/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       GetServerPrivateIPAddresses.sh <server_type>
 #:              GetServerPrivateIPAddresses.sh [-h|--help]
-#:
-#: Parameters:
-#:   $1         [Required] Server type prefix or machine label substring used to resolve server IDs
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat and exported
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/runtime/software.dat
-#:   - ${HOME}/services/server/linode/ListServerIDs.sh
-#:   - ${HOME}/services/server/linode/<orchestration_tool>/get_instance_ips.sh
-#:   - External binaries: cat, echo, printf, grep, cut, awk, tr, jq
-#:
-#: Exit Codes:
-#:   0          Private VPC IPv4 address(es) resolved and printed cleanly (or empty when no instances exist)
-#:   1          Missing /home/homedir.dat, missing argument, missing driver/config, or IP lookup failure
+#:              Parameters:
+#:              $1         [Required] Server type prefix or machine label substring used to resolve server IDs
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat and exported
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/runtime/software.dat
+#:              - ${HOME}/services/server/linode/ListServerIDs.sh
+#:              - ${HOME}/services/server/linode/<orchestration_tool>/get_instance_ips.sh
+#:              - External binaries: cat, echo, printf, grep, cut, awk, tr, jq
+#:              Exit Codes:
+#:              0          Private VPC IPv4 address(es) resolved and printed cleanly (or empty when no instances exist)
+#:              1          Missing /home/homedir.dat, missing argument, missing driver/config, or IP lookup failure
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -38,38 +34,36 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-
-# Exit immediately if any command exits with a non-zero status
-#set -x
 set -e
 
 # Render self-extracting help documentation when -h or --help is supplied
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
+        "${GREP}" '^#:' "$0" | "${CUT}" -c 4-
         exit 0
 fi
 
 # Resolve the server toolkit root directory from /home/homedir.dat
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
         export HOME
 else
-        /bin/echo "Application framework configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application framework configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 if [ -z "${HOME}" ] || [ ! -d "${HOME}" ]
 then
-        /bin/echo "Error: Resolved HOME directory '${HOME}' is invalid." >&2
+        "${ECHO}" "Error: Resolved HOME directory '${HOME}' is invalid." >&2
         exit 1
 fi
 
 if [ -z "${1}" ]
 then
-        /bin/echo "Error: Server type argument is required." >&2
-        /bin/echo "Usage: ${0} <server_type>" >&2
+        "${ECHO}" "Error: Server type argument is required." >&2
+        "${ECHO}" "Usage: ${0} <server_type>" >&2
         exit 1
 fi
 
@@ -78,14 +72,14 @@ server_type="${1}"
 software_file="${HOME}/runtime/software.dat"
 if [ ! -r "${software_file}" ]
 then
-        /bin/echo "Error: Cannot read software configuration file at ${software_file}" >&2
+        "${ECHO}" "Error: Cannot read software configuration file at ${software_file}" >&2
         exit 1
 fi
 
-orchestration_tool="$(/usr/bin/awk -F':' '/^ORCHESTRATION_TOOL:/ {print $NF}' "${software_file}" 2>/dev/null | /bin/tr -d ' ')"
+orchestration_tool="$(${AWK} -F':' '/^ORCHESTRATION_TOOL:/ {print $NF}' "${software_file}" 2>/dev/null | "${TR}" -d ' ')"
 if [ -z "${orchestration_tool}" ]
 then
-        /bin/echo "Error: ORCHESTRATION_TOOL not found in ${software_file}" >&2
+        "${ECHO}" "Error: ORCHESTRATION_TOOL not found in ${software_file}" >&2
         exit 1
 fi
 
@@ -94,13 +88,13 @@ get_ips_script="${HOME}/services/server/linode/${orchestration_tool}/get_instanc
 
 if [ ! -x "${list_ids_script}" ] || [ ! -x "${get_ips_script}" ]
 then
-        /bin/echo "Error: Required Linode helper scripts missing or not executable under ${HOME}/services/server/linode/." >&2
+        "${ECHO}" "Error: Required Linode helper scripts missing or not executable under ${HOME}/services/server/linode/." >&2
         exit 1
 fi
 
 if [ ! -x /usr/bin/jq ]
 then
-        /bin/echo "Error: /usr/bin/jq not found or not executable." >&2
+        "${ECHO}" "Error: ${JQ} not found or not executable." >&2
         exit 1
 fi
 
@@ -111,7 +105,7 @@ set -e
 
 if [ "${ids_status}" -ne 0 ]
 then
-        /bin/echo "Error: Failed to list Linode server IDs for '${server_type}'." >&2
+        "${ECHO}" "Error: Failed to list Linode server IDs for '${server_type}'." >&2
         exit 1
 fi
 
@@ -129,20 +123,19 @@ do
 
         if [ "${ip_status}" -eq 0 ] && [ -n "${response}" ]
         then
-                output="$(printf '%s\n' "${response}" | /usr/bin/jq -r '(.ipv4.vpc // [])[] | .address')"
+                output="$(printf '%s\n' "${response}" | "${JQ}" -r '(.ipv4.vpc // [])[] | .address')"
 
                 if [ -z "${output}" ] || [ "${output}" = "null" ]
                 then
-                        /bin/echo "Error: No matching private IP address found for server ID ${id}." >&2
+                        "${ECHO}" "Error: No matching private IP address found for server ID ${id}." >&2
                         exit 1
                 else
-                        /bin/echo "${output}"
+                        "${ECHO}" "${output}"
                 fi
         else
-                /bin/echo "Error: Network request failed when querying IPs for server ID ${id}." >&2
+                "${ECHO}" "Error: Network request failed when querying IPs for server ID ${id}." >&2
                 exit 1
         fi
 done
 
 exit 0
-

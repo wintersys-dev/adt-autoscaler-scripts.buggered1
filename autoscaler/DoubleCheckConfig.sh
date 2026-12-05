@@ -1,12 +1,15 @@
 #!/bin/sh
-################################################################################
-#Description: This makes sure that the config file for our new application has
-#definitely been configured. Its a double check just to make sure
-#Author: Peter Winter
-#Date: 12/01/2024
-#################################################################################
+#: Name:        DoubleCheckConfig.sh
+#: Purpose:     This makes sure that the config file for our new application has
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       DoubleCheckConfig.sh [options]
+#:              DoubleCheckConfig.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -16,42 +19,50 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-###############################################################################
-###############################################################################
-#set -x
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
 
 private_ip="${1}"
 
 config_status="not ok"
 
-if ( [ "`${HOME}/utilities/config/CheckConfigValue.sh APPLICATION:joomla`" = "1" ] )
+if [ "$(${HOME}/utilities/config/CheckConfigValue.sh APPLICATION:joomla)" = "1" ]
 then
-	if ( [ "`/usr/bin/curl -s -I --max-time 60 --insecure https://${private_ip}:443/configuration.php | /bin/grep -E 'HTTP*404'`" = "" ] )
+	if [ "$(${CURL} -s -I --max-time 60 --insecure https://${private_ip}:443/configuration.php | ${GREP} -E 'HTTP*404')" = "" ]
 	then
 		config_status="ok"
 	fi	
 fi
-if ( [ "`${HOME}/utilities/config/CheckConfigValue.sh APPLICATION:wordpress`" = "1" ] )
+if [ "$(${HOME}/utilities/config/CheckConfigValue.sh APPLICATION:wordpress)" = "1" ]
 then
-	if ( [ "`/usr/bin/curl -s -I --max-time 60 --insecure https://${private_ip}:443/wp-config.php | /bin/grep -E 'HTTP*404'`" = "" ] )
+	if [ "$(${CURL} -s -I --max-time 60 --insecure https://${private_ip}:443/wp-config.php | ${GREP} -E 'HTTP*404')" = "" ]
 	then
 		config_status="ok"
 	fi	
 fi
-if ( [ "`${HOME}/utilities/config/CheckConfigValue.sh APPLICATION:drupal`" = "1" ] )
+if [ "$(${HOME}/utilities/config/CheckConfigValue.sh APPLICATION:drupal)" = "1" ]
 then 
-	if ( [ "`/usr/bin/curl -s -I --max-time 60 --insecure https://${private_ip}:443/sites/default/settings.php | /bin/grep -E 'HTTP*404'`" = "" ] )
+	if [ "$(${CURL} -s -I --max-time 60 --insecure https://${private_ip}:443/sites/default/settings.php | ${GREP} -E 'HTTP*404')" = "" ]
 	then
 		config_status="ok"
 	fi	
 fi
-if ( [ "`${HOME}/utilities/config/CheckConfigValue.sh APPLICATION:moodle`" = "1" ] )
+if [ "$(${HOME}/utilities/config/CheckConfigValue.sh APPLICATION:moodle)" = "1" ]
 then
-	if ( [ "`/usr/bin/curl -s -I --max-time 60 --insecure https://${private_ip}:443/config.php | /bin/grep -E 'HTTP*404'`" = "" ] )
+	if [ "$(${CURL} -s -I --max-time 60 --insecure https://${private_ip}:443/config.php | ${GREP} -E 'HTTP*404')" = "" ]
 	then
 		config_status="ok"
 	fi	
 fi
 
-/bin/echo "${config_status}"
+"${ECHO}" "${config_status}"

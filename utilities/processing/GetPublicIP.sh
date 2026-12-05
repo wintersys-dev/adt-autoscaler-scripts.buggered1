@@ -1,11 +1,15 @@
 #!/bin/sh
-######################################################################################################
-# Author: Peter Winter
-# Date :  9/4/2016
-# Description: Gets the public IP of the machine
-########################################################################################################
+#: Name:        GetPublicIP.sh
+#: Purpose:     Gets the public IP of the machine
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       GetPublicIP.sh [options]
+#:              GetPublicIP.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,24 +19,30 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#######################################################################################################
-#######################################################################################################
-#set -x
-
-IP="`/usr/bin/wget http://ipinfo.io/ip -qO -`"
-
-if ( [ "${IP}" = "" ] )
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-	IP="`/usr/bin/curl -4 icanhazip.com`"
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
 fi
 
-if ( [ "${IP}" = "" ] )
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
+IP="$(${WGET} http://ipinfo.io/ip -qO -)"
+
+if [ "${IP}" = "" ]
 then
-	IP="`/bin/hostname -I | /usr/bin/awk '{print $1}'`"
+	IP="$(${CURL} -4 icanhazip.com)"
+fi
+
+if [ "${IP}" = "" ]
+then
+	IP="$(${HOSTNAME} -I | ${AWK} '{print $1}')"
 fi
 
 ${HOME}/utilities/config/StoreConfigValue.sh 'MYPUBLICIP' "${IP}"
-/bin/echo ${IP}
-
-
+"${ECHO}" ${IP}

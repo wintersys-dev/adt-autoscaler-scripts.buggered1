@@ -1,11 +1,15 @@
 #!/bin/sh
-############################################################################################
-# Author : Peter Winter
-# Date   : 13/06/2016
-# Description : This script gets the number of servers of a particular type which are running
-#############################################################################################
+#: Name:        NumberOfServers.sh
+#: Purpose:     Wintersys Agile Deployment Toolkit script (NumberOfServers.sh).
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       NumberOfServers.sh [options]
+#:              NumberOfServers.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,14 +19,22 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-######################################################################################
-######################################################################################
-#set -x
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
 
 server_type="${1}"
 
 
-	export VULTR_API_KEY="`/bin/ls ${HOME}/.config/VULTRAPIKEY:* | /usr/bin/awk -F':' '{print $NF}'`"
-	server_type="`/bin/echo ${server_type} | /usr/bin/cut -c -32`"
-	/usr/bin/vultr instance list -o json | /usr/bin/jq -r '.instances[] | select (.label | contains("'${server_type}'")).id' | /usr/bin/wc -l
+	export VULTR_API_KEY="$(${LS} ${HOME}/.config/VULTRAPIKEY:* | ${AWK} -F':' '{print $NF}')"
+	server_type="$(${ECHO} ${server_type} | ${CUT} -c -32)"
+	"${VULTR}" instance list -o json | "${JQ}" -r '.instances[] | select (.label | contains("'${server_type}'")).id' | "${WC}" -l

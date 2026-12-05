@@ -1,12 +1,15 @@
 #!/bin/sh
-#####################################################################################
-# Author: Peter Winter
-# Date :  9/4/2016
-# Description: This is called from cron to initiate heavyweight syncing for the config
-# directories that this toolkit relies on. 
-#####################################################################################
+#: Name:        ActivateConfigDatastoreHeavyweight.sh
+#: Purpose:     This is called from cron to initiate heavyweight syncing for the config
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       ActivateConfigDatastoreHeavyweight.sh [options]
+#:              ActivateConfigDatastoreHeavyweight.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -16,27 +19,36 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-####################################################################################
-#set -x
-if ( [ ! -d /var/lib/adt-config ] )
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /bin/mkdir /var/lib/adt-config
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
+if [ ! -d /var/lib/adt-config ]
+then
+        "${MKDIR}" /var/lib/adt-config
         ${HOME}/services/datastore/operations/SyncFromDatastore.sh "config" "root" "/var/lib/adt-config"
 
-        while ( [ "`${HOME}/services/datastore/operations/ListFromDatastore.sh "config" "INSTALLED_SUCCESSFULLY"`" = "" ] )
+        while [ "$(${HOME}/services/datastore/operations/ListFromDatastore.sh "config" "INSTALLED_SUCCESSFULLY")" = "" ]
         do
-                /bin/sleep 1
+                "${SLEEP}" 1
         done
 
         ${HOME}/services/datastore/operations/SyncFromDatastore.sh "config" "root" "/var/lib/adt-config"
 fi
 
-while ( [ 1 ] )
+while [ 1 ]
 do
-  /bin/sleep 2 && ${HOME}/services/datastore/filesystems-sync/heavyweight/FileSystemsSyncingController.sh '2' '/var/lib/adt-config' 'config-sync' 
-  /bin/sleep 15 && ${HOME}/services/datastore/filesystems-sync/heavyweight/FileSystemsSyncingController.sh '15' '/var/lib/adt-config' 'config-sync' 
-  /bin/sleep 15 && ${HOME}/services/datastore/filesystems-sync/heavyweight/FileSystemsSyncingController.sh '30' '/var/lib/adt-config' 'config-sync' 
-  /bin/sleep 15 && ${HOME}/services/datastore/filesystems-sync/heavyweight/FileSystemsSyncingController.sh '45' '/var/lib/adt-config' 'config-sync' 
+  "${SLEEP}" 2 && ${HOME}/services/datastore/filesystems-sync/heavyweight/FileSystemsSyncingController.sh '2' '/var/lib/adt-config' 'config-sync' 
+  "${SLEEP}" 15 && ${HOME}/services/datastore/filesystems-sync/heavyweight/FileSystemsSyncingController.sh '15' '/var/lib/adt-config' 'config-sync' 
+  "${SLEEP}" 15 && ${HOME}/services/datastore/filesystems-sync/heavyweight/FileSystemsSyncingController.sh '30' '/var/lib/adt-config' 'config-sync' 
+  "${SLEEP}" 15 && ${HOME}/services/datastore/filesystems-sync/heavyweight/FileSystemsSyncingController.sh '45' '/var/lib/adt-config' 'config-sync' 
 done

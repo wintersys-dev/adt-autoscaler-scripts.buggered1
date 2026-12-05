@@ -1,12 +1,15 @@
 #!/bin/sh
-#####################################################################################
-# Author: Peter Winter
-# Date :  9/4/2016
-# Description: This abstracts the deleting of a file so that ultimate implementation is 
-# not known by the calling script
-#####################################################################################
+#: Name:        DeleteFromDatastore.sh
+#: Purpose:     This abstracts the deleting of a file so that ultimate implementation is
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       DeleteFromDatastore.sh [options]
+#:              DeleteFromDatastore.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -16,32 +19,40 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-####################################################################################
-#set -x
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
 
 bucket_type="${1}"
 file_to_delete="${2}"
 mode="${3}"
 additional_specifier="${4}"
 
-if ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "DATASTORECONFIGSTYLE" | /usr/bin/awk -F':' '{print $NF}'`" = "tool" ] )
+if [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "DATASTORECONFIGSTYLE" | ${AWK} -F':' '{print $NF}')" = "tool" ]
 then
 	${HOME}/services/datastore/operations/DeleteFromDatastore.sh "${bucket_type}" "${file_to_delete}" "${mode}" "${additional_specifier}"
-elif ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "DATASTORECONFIGSTYLE" | /usr/bin/awk -F':' '{print $NF}'`" = "lightweight" ] ||  [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "DATASTORECONFIGSTYLE" | /usr/bin/awk -F':' '{print $NF}'`" = "heavyweight" ] )
+elif [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "DATASTORECONFIGSTYLE" | ${AWK} -F':' '{print $NF}')" = "lightweight" ] ||  [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "DATASTORECONFIGSTYLE" | "${AWK}" -F':' '{print $NF}')" = "heavyweight" ]
 then
-	if ( [ -f /var/lib/adt-config/${file_to_delete} ] )
+	if [ -f /var/lib/adt-config/${file_to_delete} ]
 	then
-		/bin/rm /var/lib/adt-config/${file_to_delete}
+		"${RM}" /var/lib/adt-config/${file_to_delete}
 	fi
-	if ( [ -d /var/lib/adt-config/${file_to_delete} ] )
+	if [ -d /var/lib/adt-config/${file_to_delete} ]
 	then
-		if ( [ "${recursive}" = "yes" ] )
+		if [ "${recursive}" = "yes" ]
 		then
-			/bin/rm -r /var/lib/adt-config/${file_to_delete}
+			"${RM}" -r /var/lib/adt-config/${file_to_delete}
 		else
-			/bin/rmdir /var/lib/adt-config/${file_to_delete}
+			"${RMDIR}" /var/lib/adt-config/${file_to_delete}
 		fi
 	fi
 fi

@@ -1,11 +1,15 @@
 #!/bin/sh
-#################################################################################
-# Author: Peter Winter
-# Date :  9/4/2016
-# Description: Connect to the  Reverse proxy machine (linux)
-#################################################################################
+#: Name:        ConnectToReverseProxyVPS.sh
+#: Purpose:     Connect to the  Reverse proxy machine (linux)
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       ConnectToReverseProxyVPS.sh [options]
+#:              ConnectToReverseProxyVPS.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,10 +19,18 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#####################################################################################
-#####################################################################################
-#set -x
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
 
 command="${1}"
 arg="${2}"
@@ -27,25 +39,25 @@ arg2="${4}"
 arg3="${5}"
 
 
-SERVER_USER="`${HOME}/utilities/config/ExtractConfigValue.sh 'SERVERUSER'`"
-SSH_PORT="`${HOME}/utilities/config/ExtractConfigValue.sh 'SSHPORT'`"
-ALGORITHM="`${HOME}/utilities/config/ExtractConfigValue.sh 'ALGORITHM'`"
-BUILD_IDENTIFIER="`${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDIDENTIFIER'`"
-ips="`${HOME}/services/datastore/config/wrapper/ListFromDatastore.sh "config" "reverseproxyips/*"`"
+SERVER_USER="$(${HOME}/utilities/config/ExtractConfigValue.sh 'SERVERUSER')"
+SSH_PORT="$(${HOME}/utilities/config/ExtractConfigValue.sh 'SSHPORT')"
+ALGORITHM="$(${HOME}/utilities/config/ExtractConfigValue.sh 'ALGORITHM')"
+BUILD_IDENTIFIER="$(${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDIDENTIFIER')"
+ips="$(${HOME}/services/datastore/config/wrapper/ListFromDatastore.sh "config" "reverseproxyips/*")"
 
-if ( [ "${ips}" != "" ] )
+if [ "${ips}" != "" ]
 then
 	for ip in ${ips}
 	do
-		/bin/echo "Do you want to connect to webserver with ip address ${ip} (Y|N)"
+		"${ECHO}" "Do you want to connect to webserver with ip address ${ip} (Y|N)"
 		read response
-		if ( [ "`/bin/echo 'Y y' | /bin/grep ${response}`" != "" ] )
+		if [ "$(${ECHO} 'Y y' | "${GREP}" ${response})" != "" ]
 		then
-			if ( [ "${command}" != "" ] )
+			if [ "${command}" != "" ]
 			then
-				/usr/bin/ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -i ${HOME}/.ssh/id_${ALGORITHM}_AGILE_DEPLOYMENT_BUILD_KEY_${BUILD_IDENTIFIER} -p ${SSH_PORT} ${SERVER_USER}@${ip} "${command}" "${arg}" "${arg1}" "${arg2}" "${arg3}"
+				"${SSH}" -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -i ${HOME}/.ssh/id_${ALGORITHM}_AGILE_DEPLOYMENT_BUILD_KEY_${BUILD_IDENTIFIER} -p ${SSH_PORT} ${SERVER_USER}@${ip} "${command}" "${arg}" "${arg1}" "${arg2}" "${arg3}"
 			else
-				/usr/bin/ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -i ${HOME}/.ssh/id_${ALGORITHM}_AGILE_DEPLOYMENT_BUILD_KEY_${BUILD_IDENTIFIER} -p ${SSH_PORT} ${SERVER_USER}@${ip}
+				"${SSH}" -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -i ${HOME}/.ssh/id_${ALGORITHM}_AGILE_DEPLOYMENT_BUILD_KEY_${BUILD_IDENTIFIER} -p ${SSH_PORT} ${SERVER_USER}@${ip}
 			fi
 			exit
 		fi

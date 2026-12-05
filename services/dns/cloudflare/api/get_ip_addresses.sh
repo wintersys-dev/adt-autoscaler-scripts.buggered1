@@ -2,27 +2,23 @@
 #: Name:        get_ip_addresses.sh
 #: Purpose:     Retrieves active A-record IP addresses for an FQDN from Cloudflare via REST API v4.
 #: Author:      Peter Winter
-#: Date:        26/11/2026
-#: Version:     2.0
+#: Date:        16/12/2026
+#: Version:     1.0
 #:
 #: Usage:       get_ip_addresses.sh <website_url>
 #:              get_ip_addresses.sh [-h|--help]
-#:
-#: Parameters:
-#:   $1         [Required] Target Fully Qualified Domain Name (e.g., "://domain.com")
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/utilities/config/ExtractConfigValue.sh
-#:   - ${HOME}/services/dns/GetZoneID.sh
-#:   - External binaries: cat, echo, printf, grep, cut, sed, tr, curl, jq
-#:
-#: Exit Codes:
-#:   0          Matching Cloudflare DNS A-record IP address(es) printed to stdout
-#:   1          Missing /home/homedir.dat, missing arguments, missing zone/records, or API failure
+#:              Parameters:
+#:              $1         [Required] Target Fully Qualified Domain Name (e.g., "://domain.com")
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/utilities/config/ExtractConfigValue.sh
+#:              - ${HOME}/services/dns/GetZoneID.sh
+#:              - External binaries: cat, echo, printf, grep, cut, sed, tr, curl, jq
+#:              Exit Codes:
+#:              0          Matching Cloudflare DNS A-record IP address(es) printed to stdout
+#:              1          Missing /home/homedir.dat, missing arguments, missing zone/records, or API failure
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -37,41 +33,39 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-
-# Exit immediately if any command exits with a non-zero status
-#set -x
 set -e
 
 # Render self-extracting help documentation when -h or --help is supplied
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
+        "${GREP}" '^#:' "$0" | "${CUT}" -c 4-
         exit 0
 fi
 
 # Resolve HOME baseline layout securely
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 else
-        /bin/echo "Application framework configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application framework configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 # Input validation
 if [ -z "${1}" ]
 then
-        /bin/echo "Error: website_url parameter is required." >&2
-        /bin/echo "Usage: $0 <website_url>" >&2
+        "${ECHO}" "Error: website_url parameter is required." >&2
+        "${ECHO}" "Usage: $0 <website_url>" >&2
         exit 1
 fi
 
 # Strip any accidental whitespace/newlines from website_url to prevent curl exit code 3
-website_url="$(printf '%s' "${1}" | /usr/bin/tr -d '[:space:]')"
+website_url="$(printf '%s' "${1}" | "${TR}" -d '[:space:]')"
 
 if [ -z "${website_url}" ]
 then
-        /bin/echo "Error: website_url is empty after whitespace removal." >&2
+        "${ECHO}" "Error: website_url is empty after whitespace removal." >&2
         exit 1
 fi
 
@@ -82,22 +76,22 @@ set -e
 
 if [ -z "${DNS_SECURITY_KEY}" ]
 then
-        /bin/echo "Error: Failed to fetch required context variable (DNSSECURITYKEY)." >&2
+        "${ECHO}" "Error: Failed to fetch required context variable (DNSSECURITYKEY)." >&2
         exit 1
 fi
 
-zone_name="$(printf '%s\n' "${website_url}" | /usr/bin/cut -d'.' -f2-)"
+zone_name="$(printf '%s\n' "${website_url}" | "${CUT}" -d'.' -f2-)"
 
 set +e
 zone_id="$("${HOME}/services/dns/GetZoneID.sh" "${zone_name}")"
 ZONE_EXIT="$?"
 set -e
 
-zone_id="$(printf '%s' "${zone_id}" | /usr/bin/tr -d '[:space:]')"
+zone_id="$(printf '%s' "${zone_id}" | "${TR}" -d '[:space:]')"
 
 if [ "${ZONE_EXIT}" -ne 0 ] || [ -z "${zone_id}" ]
 then
-        /bin/echo "Error: Failed to get zone_id for domain ${zone_name} from DNS system." >&2
+        "${ECHO}" "Error: Failed to get zone_id for domain ${zone_name} from DNS system." >&2
         exit 1
 fi
 
@@ -108,10 +102,10 @@ set +e
 case "${DNS_SECURITY_KEY}" in
         *::*)
                 api_token="${DNS_SECURITY_KEY#*:::}"
-                RESPONSE="$(printf 'Authorization: Bearer %s\n' "${api_token}" | /usr/bin/curl -H @- -sS -G --data-urlencode "type=A" --data-urlencode "name=${website_url}" -w "\nHTTP_STATUS:%{http_code}" "${API_URL}" -H "Content-Type: application/json" 2>&1)"
+                RESPONSE="$(printf 'Authorization: Bearer %s\n' "${api_token}" | "${CURL}" -H @- -sS -G --data-urlencode "type=A" --data-urlencode "name=${website_url}" -w "\nHTTP_STATUS:%{http_code}" "${API_URL}" -H "Content-Type: application/json" 2>&1)"
                 ;;
         *)
-                RESPONSE="$(printf 'X-Auth-Email: %s\nX-Auth-Key: %s\n' "${DNS_USERNAME}" "${DNS_SECURITY_KEY}" | /usr/bin/curl -H @- -sS -G --data-urlencode "type=A" --data-urlencode "name=${website_url}" -w "\nHTTP_STATUS:%{http_code}" "${API_URL}" -H "Content-Type: application/json" 2>&1)"
+                RESPONSE="$(printf 'X-Auth-Email: %s\nX-Auth-Key: %s\n' "${DNS_USERNAME}" "${DNS_SECURITY_KEY}" | "${CURL}" -H @- -sS -G --data-urlencode "type=A" --data-urlencode "name=${website_url}" -w "\nHTTP_STATUS:%{http_code}" "${API_URL}" -H "Content-Type: application/json" 2>&1)"
                 ;;
 esac
 CURL_EXIT="$?"
@@ -119,60 +113,57 @@ set -e
 
 if [ "${CURL_EXIT}" -ne 0 ]
 then
-        /bin/echo "Error: curl failed with exit code ${CURL_EXIT} while fetching IP addresses for ${website_url}." >&2
-        /bin/echo "Detail: ${RESPONSE}" >&2
+        "${ECHO}" "Error: curl failed with exit code ${CURL_EXIT} while fetching IP addresses for ${website_url}." >&2
+        "${ECHO}" "Detail: ${RESPONSE}" >&2
         exit 1
 fi
 
 # Extract HTTP status code and response body using strict POSIX filtering
-HTTP_CODE="$(printf '%s\n' "${RESPONSE}" | /usr/bin/grep '^HTTP_STATUS:' | /usr/bin/cut -d':' -f2)"
-RESPONSE_BODY="$(printf '%s\n' "${RESPONSE}" | /usr/bin/sed '/^HTTP_STATUS:/d')"
+HTTP_CODE="$(printf '%s\n' "${RESPONSE}" | "${GREP}" '^HTTP_STATUS:' | "${CUT}" -d':' -f2)"
+RESPONSE_BODY="$(printf '%s\n' "${RESPONSE}" | "${SED}" '/^HTTP_STATUS:/d')"
 
 # Evaluate the API response code
 case "${HTTP_CODE}" in
         200|201)
-                ip_addresses="$(printf '%s\n' "${RESPONSE_BODY}" | /usr/bin/jq -r '.result[].content // empty')"
+                ip_addresses="$(printf '%s\n' "${RESPONSE_BODY}" | "${JQ}" -r '.result[].content // empty')"
                 if [ -z "${ip_addresses}" ]
                 then
-                        /bin/echo "Error: No active A-records found matching name '${website_url}' inside zone '${zone_id}'." >&2
+                        "${ECHO}" "Error: No active A-records found matching name '${website_url}' inside zone '${zone_id}'." >&2
                         exit 1
                 fi
                 printf '%s\n' "${ip_addresses}"
                 exit 0
                 ;;
         400)
-                /bin/echo "Error 400: Bad Request. Check website_url (${website_url}) or zone_id (${zone_id}) parameters." >&2
-                /bin/echo "API Detail: ${RESPONSE_BODY}" >&2
+                "${ECHO}" "Error 400: Bad Request. Check website_url (${website_url}) or zone_id (${zone_id}) parameters." >&2
+                "${ECHO}" "API Detail: ${RESPONSE_BODY}" >&2
                 exit 1
                 ;;
         401)
-                /bin/echo "Error 401: Unauthorized. Your Cloudflare API token or credentials are invalid." >&2
+                "${ECHO}" "Error 401: Unauthorized. Your Cloudflare API token or credentials are invalid." >&2
                 exit 1
                 ;;
         403)
-                /bin/echo "Error 403: Forbidden. Credentials lack permission to list DNS records for this zone." >&2
+                "${ECHO}" "Error 403: Forbidden. Credentials lack permission to list DNS records for this zone." >&2
                 exit 1
                 ;;
         404)
-                /bin/echo "Error 404: Not Found. Verify that zone_id (${zone_id}) exists." >&2
-                /bin/echo "API Detail: ${RESPONSE_BODY}" >&2
+                "${ECHO}" "Error 404: Not Found. Verify that zone_id (${zone_id}) exists." >&2
+                "${ECHO}" "API Detail: ${RESPONSE_BODY}" >&2
                 exit 1
                 ;;
         429)
-                /bin/echo "Error 429: Rate Limit Exceeded. Back off request frequency." >&2
+                "${ECHO}" "Error 429: Rate Limit Exceeded. Back off request frequency." >&2
                 exit 1
                 ;;
         5*)
-                /bin/echo "Error ${HTTP_CODE}: Cloudflare API or Upstream Server Exception." >&2
-                /bin/echo "API Detail: ${RESPONSE_BODY}" >&2
+                "${ECHO}" "Error ${HTTP_CODE}: Cloudflare API or Upstream Server Exception." >&2
+                "${ECHO}" "API Detail: ${RESPONSE_BODY}" >&2
                 exit 1
                 ;;
         *)
-                /bin/echo "Error ${HTTP_CODE:-UNKNOWN}: Unexpected response from Cloudflare API." >&2
-                /bin/echo "API Detail: ${RESPONSE_BODY}" >&2
+                "${ECHO}" "Error ${HTTP_CODE:-UNKNOWN}: Unexpected response from Cloudflare API." >&2
+                "${ECHO}" "API Detail: ${RESPONSE_BODY}" >&2
                 exit 1
                 ;;
 esac
-
-
-

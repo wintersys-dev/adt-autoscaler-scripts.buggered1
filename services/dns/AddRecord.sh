@@ -2,28 +2,24 @@
 #: Name:        AddRecord.sh
 #: Purpose:     Routes DNS record creation requests to the active DNS provider backend script.
 #: Author:      Peter Winter
-#: Date:        26/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       AddRecord.sh <website_url> <ip>
 #:              AddRecord.sh [-h|--help]
-#:
-#: Parameters:
-#:   $1         [Required] Target website Fully Qualified Domain Name (FQDN)
-#:   $2         [Required] Destination node IPv4 or IPv6 address
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/utilities/config/ExtractConfigValue.sh
-#:   - ${HOME}/services/dns/<DNSCHOICE>/AddRecord.sh
-#:   - External binaries: cat, echo, grep, cut
-#:
-#: Exit Codes:
-#:   0          DNS record creation routed and executed cleanly
-#:   1          Missing /home/homedir.dat, missing arguments, missing DNSCHOICE, or backend failure
+#:              Parameters:
+#:              $1         [Required] Target website Fully Qualified Domain Name (FQDN)
+#:              $2         [Required] Destination node IPv4 or IPv6 address
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/utilities/config/ExtractConfigValue.sh
+#:              - ${HOME}/services/dns/<DNSCHOICE>/AddRecord.sh
+#:              - External binaries: cat, echo, grep, cut
+#:              Exit Codes:
+#:              0          DNS record creation routed and executed cleanly
+#:              1          Missing /home/homedir.dat, missing arguments, missing DNSCHOICE, or backend failure
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -38,32 +34,30 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-
-# Exit immediately if any command exits with a non-zero status
-#set -x
 set -e
 
 # Render self-extracting help documentation when -h or --help is supplied
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
+        "${GREP}" '^#:' "$0" | "${CUT}" -c 4-
         exit 0
 fi
 
 
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 else
-        /bin/echo "Application framework configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application framework configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 
 if [ -z "${1}" ] || [ -z "${2}" ] 
 then
-        /bin/echo "Error: 2 arguments are required." >&2
-        /bin/echo "Usage: $0 <website_url> <ip>" >&2
+        "${ECHO}" "Error: 2 arguments are required." >&2
+        "${ECHO}" "Usage: $0 <website_url> <ip>" >&2
         exit 1
 fi
 
@@ -77,7 +71,7 @@ set -e
 
 if [ -z "${DNS_CHOICE}" ]
 then
-        /bin/echo "Error: DNS_CHOICE not set" >&2
+        "${ECHO}" "Error: DNS_CHOICE not set" >&2
         exit 1
 fi
 
@@ -85,13 +79,13 @@ script_path="${HOME}/services/dns/${DNS_CHOICE}/AddRecord.sh"
 
 if [ ! -f "${script_path}" ] 
 then
-        /bin/echo "Error: Script not found at ${script_path}" >&2
+        "${ECHO}" "Error: Script not found at ${script_path}" >&2
         exit 1
 fi
 
 if [ ! -x "${script_path}" ]
 then
-        /bin/echo "Error: Script at ${script_path} is not executable." >&2
+        "${ECHO}" "Error: Script at ${script_path} is not executable." >&2
         exit 1
 fi
 
@@ -102,7 +96,7 @@ set -e
 
 if [ "${exit_code}" -ne 0 ]
 then
-        /bin/echo "Error: AddRecord.sh failed with exit code ${exit_code}" >&2
+        "${ECHO}" "Error: AddRecord.sh failed with exit code ${exit_code}" >&2
         exit "${exit_code}"
 fi
 

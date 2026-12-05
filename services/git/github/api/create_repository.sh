@@ -2,32 +2,29 @@
 #: Name:        create_repository.sh
 #: Purpose:     Creates a new private GitHub repository via REST API using Bearer stdin.
 #: Author:      Peter Winter
-#: Date:        18/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       create_repository.sh <repository_owner> <repository_name>
-#:
-#: Parameters:
-#:   $1         [Required] The GitHub username or organization name (repository owner).
-#:   $2         [Required] The name/slug of the repository to create.
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/utilities/config/ExtractConfigValue.sh
-#:   - External binaries: cat, curl, cut, echo, grep, jq, sed
-#:
-#: Exit Codes:
-#:   0          Repository created cleanly via API (HTTP 201)
-#:   1          Missing arguments, layout faults, missing credentials, or unexpected HTTP code
-#:   401        Unauthorized (invalid or expired APPLICATIONREPOSITORYTOKEN)
-#:   403        Forbidden (token lacks repository creation permissions)
-#:   404        Not Found (target organization or user does not exist)
-#:   422        Unprocessable Entity (repository already exists or invalid name)
-#:   429        Rate Limit Exceeded
-#:   500        GitHub Gateway or Remote Server Exception (5xx)
+#:              Parameters:
+#:              $1         [Required] The GitHub username or organization name (repository owner).
+#:              $2         [Required] The name/slug of the repository to create.
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/utilities/config/ExtractConfigValue.sh
+#:              - External binaries: cat, curl, cut, echo, grep, jq, sed
+#:              Exit Codes:
+#:              0          Repository created cleanly via API (HTTP 201)
+#:              1          Missing arguments, layout faults, missing credentials, or unexpected HTTP code
+#:              401        Unauthorized (invalid or expired APPLICATIONREPOSITORYTOKEN)
+#:              403        Forbidden (token lacks repository creation permissions)
+#:              404        Not Found (target organization or user does not exist)
+#:              422        Unprocessable Entity (repository already exists or invalid name)
+#:              429        Rate Limit Exceeded
+#:              500        GitHub Gateway or Remote Server Exception (5xx)
+#:              create_repository.sh [-h|--help]
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -42,22 +39,27 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-#set -x
 set -e
 
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 else
-        /bin/echo "Application root configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application root configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 if [ -z "${1}" ] || [ -z "${2}" ]
 then
-        /bin/echo "Error: Repository owner and repository name arguments are required." >&2
-        /bin/echo "Usage: $0 <repository_owner> <repository_name>" >&2
+        "${ECHO}" "Error: Repository owner and repository name arguments are required." >&2
+        "${ECHO}" "Usage: $0 <repository_owner> <repository_name>" >&2
         exit 1
 fi
 
@@ -70,7 +72,7 @@ set -e
 
 if [ -z "${REPOSITORY_TOKEN}" ]
 then
-        /bin/echo "Error: Failed to fetch required context variables (APPLICATIONREPOSITORYTOKEN)." >&2
+        "${ECHO}" "Error: Failed to fetch required context variables (APPLICATIONREPOSITORYTOKEN)." >&2
         exit 1
 fi
 
@@ -79,11 +81,11 @@ api_base="https://api.github.com"
 
 # Determine whether repository_owner is the authenticated user or an organization
 set +e
-auth_user="$(/bin/echo "Authorization: Bearer ${REPOSITORY_TOKEN}" | \
-        /usr/bin/curl -s -H @- \
+auth_user="$(${ECHO} "Authorization: Bearer ${REPOSITORY_TOKEN}" | \
+        "${CURL}" -s -H @- \
         -H "Accept: application/vnd.github+json" \
         -H "X-GitHub-Api-Version: ${github_api_version}" \
-        "${api_base}/user" | /usr/bin/jq -r '.login // empty')"
+        "${api_base}/user" | "${JQ}" -r '.login // empty')"
 set -e
 
 if [ "${auth_user}" = "${repository_owner}" ]
@@ -96,8 +98,8 @@ fi
 payload="{\"name\": \"${repository_name}\", \"private\": true}"
 
 set +e
-RESPONSE=$(/bin/echo "Authorization: Bearer ${REPOSITORY_TOKEN}" | \
-        /usr/bin/curl -s -X POST -H @- \
+RESPONSE=$("${ECHO}" "Authorization: Bearer ${REPOSITORY_TOKEN}" | \
+        "${CURL}" -s -X POST -H @- \
         -H "Accept: application/vnd.github+json" \
         -H "Content-Type: application/json" \
         -H "X-GitHub-Api-Version: ${github_api_version}" \
@@ -106,43 +108,43 @@ RESPONSE=$(/bin/echo "Authorization: Bearer ${REPOSITORY_TOKEN}" | \
         -w "\nHTTP_STATUS:%{http_code}")
 set -e
 
-HTTP_CODE=$(/bin/echo "${RESPONSE}" | /usr/bin/grep "HTTP_STATUS:" | /usr/bin/cut -d':' -f2)
-RESPONSE_BODY=$(/bin/echo "${RESPONSE}" | /usr/bin/sed '/HTTP_STATUS:/d')
+HTTP_CODE=$("${ECHO}" "${RESPONSE}" | "${GREP}" "HTTP_STATUS:" | "${CUT}" -d':' -f2)
+RESPONSE_BODY=$("${ECHO}" "${RESPONSE}" | "${SED}" '/HTTP_STATUS:/d')
 
 case "${HTTP_CODE}" in
         200|201)
-                /bin/echo "${RESPONSE_BODY}"
+                "${ECHO}" "${RESPONSE_BODY}"
                 exit 0
                 ;;
         401)
-                /bin/echo "Error 401: Unauthorized. Your APPLICATIONREPOSITORYTOKEN is invalid or has expired." >&2
+                "${ECHO}" "Error 401: Unauthorized. Your APPLICATIONREPOSITORYTOKEN is invalid or has expired." >&2
                 exit 401
                 ;;
         403)
-                /bin/echo "Error 403: Forbidden. Token lacks permissions to create repositories under ${repository_owner}." >&2
+                "${ECHO}" "Error 403: Forbidden. Token lacks permissions to create repositories under ${repository_owner}." >&2
                 exit 403
                 ;;
         404)
-                /bin/echo "Error 404: Not Found. Target organization or user (${repository_owner}) does not exist." >&2
-                /bin/echo "API Detail: ${RESPONSE_BODY}" >&2
+                "${ECHO}" "Error 404: Not Found. Target organization or user (${repository_owner}) does not exist." >&2
+                "${ECHO}" "API Detail: ${RESPONSE_BODY}" >&2
                 exit 404
                 ;;
         422)
-                /bin/echo "Error 422: Unprocessable Entity. Repository '${repository_name}' may already exist or name is invalid." >&2
-                /bin/echo "API Detail: ${RESPONSE_BODY}" >&2
+                "${ECHO}" "Error 422: Unprocessable Entity. Repository '${repository_name}' may already exist or name is invalid." >&2
+                "${ECHO}" "API Detail: ${RESPONSE_BODY}" >&2
                 exit 422
                 ;;
         429)
-                /bin/echo "Error 429: Rate Limit Exceeded. Back off request frequency." >&2
+                "${ECHO}" "Error 429: Rate Limit Exceeded. Back off request frequency." >&2
                 exit 429
                 ;;
         5*)
-                /bin/echo "Error ${HTTP_CODE}: GitHub Gateway or Remote Server Exception." >&2
+                "${ECHO}" "Error ${HTTP_CODE}: GitHub Gateway or Remote Server Exception." >&2
                 exit 500
                 ;;
         *)
-                /bin/echo "Error ${HTTP_CODE}: Remote endpoint refused connection or threw an unexpected code." >&2
-                /bin/echo "API Detail: ${RESPONSE_BODY}" >&2
+                "${ECHO}" "Error ${HTTP_CODE}: Remote endpoint refused connection or threw an unexpected code." >&2
+                "${ECHO}" "API Detail: ${RESPONSE_BODY}" >&2
                 exit 1
                 ;;
 esac

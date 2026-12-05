@@ -1,11 +1,15 @@
 #!/bin/sh
-##########################################################################################################################
-# Description: This will keep the permissions tight of the most sensitive areas
-# Author: Peter Winter
-# Date: 12/01/2017
-########################################################################################################################
+#: Name:        EnforcePermissions.sh
+#: Purpose:     This will keep the permissions tight of the most sensitive areas
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       EnforcePermissions.sh [options]
+#:              EnforcePermissions.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,70 +19,69 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#######################################################################################################
-#######################################################################################################
-#!/bin/sh
-
-HOME="`/bin/cat /home/homedir.dat`"
-/bin/chmod 755 ${HOME}
-/bin/chmod -R 644 ${HOME}/utilities
-SERVER_USER="`/bin/ls -d /home/X*X | /usr/bin/awk -F'/' '{print $NF}'`"
-
-/usr/bin/find ${HOME} -type d -exec chmod 755 {} \;
-/usr/bin/find ${HOME} -type f -exec chmod 750 {} \;
-/usr/bin/find ${HOME} -type f -exec chown ${SERVER_USER}:root {} \;
-/usr/bin/find ${HOME} -type d -exec chown ${SERVER_USER}:root {} \;
-/bin/chmod 700 ${HOME}/.ssh
-/bin/chmod 600 ${HOME}/.ssh/authorized_keys
-/bin/chmod 600 ${HOME}/.ssh/id_*
-/bin/chmod 644 ${HOME}/.ssh/id_*pub
-
-if ( [ -f ${HOME}/.bashrc ] )
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-	/bin/chmod 644 ${HOME}/.bashrc
-	/bin/chown ${SERVER_USER}:root ${HOME}/.bashrc
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
 fi
 
-if ( [ -f ${HOME}/.ssh/autoscaler_configuration_settings.dat.gz ] )
+HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+"${CHMOD}" 755 ${HOME}
+"${CHMOD}" -R 644 ${HOME}/utilities
+SERVER_USER="$(${LS} -d /home/X*X | ${AWK} -F'/' '{print $NF}')"
+
+"${FIND}" ${HOME} -type d -exec chmod 755 {} \;
+"${FIND}" ${HOME} -type f -exec chmod 750 {} \;
+"${FIND}" ${HOME} -type f -exec chown ${SERVER_USER}:root {} \;
+"${FIND}" ${HOME} -type d -exec chown ${SERVER_USER}:root {} \;
+"${CHMOD}" 700 ${HOME}/.ssh
+"${CHMOD}" 600 ${HOME}/.ssh/authorized_keys
+"${CHMOD}" 600 ${HOME}/.ssh/id_*
+"${CHMOD}" 644 ${HOME}/.ssh/id_*pub
+
+if [ -f ${HOME}/.bashrc ]
 then
-	/bin/chown root:root ${HOME}/.ssh/autoscaler_configuration_settings.dat.gz
-	/bin/chmod 660 ${HOME}/.ssh/autoscaler_configuration_settings.dat.gz
+	"${CHMOD}" 644 ${HOME}/.bashrc
+	"${CHOWN}" ${SERVER_USER}:root ${HOME}/.bashrc
 fi
 
-if ( [ -f ${HOME}/.ssh/autoscaler_configuration_settings.dat ] )
+if [ -f ${HOME}/.ssh/autoscaler_configuration_settings.dat.gz ]
 then
-	/bin/chown root:root ${HOME}/.ssh/autoscaler_configuration_settings.dat
-	/bin/chmod 660 ${HOME}/.ssh/autoscaler_configuration_settings.dat
+	"${CHOWN}" root:root ${HOME}/.ssh/autoscaler_configuration_settings.dat.gz
+	"${CHMOD}" 660 ${HOME}/.ssh/autoscaler_configuration_settings.dat.gz
 fi
 
-if ( [ -f ${HOME}/.ssh/software.dat.gz ] )
+if [ -f ${HOME}/.ssh/autoscaler_configuration_settings.dat ]
 then
-	/bin/chown root:root ${HOME}/.ssh/software.dat.gz
-	/bin/chmod 660 ${HOME}/.ssh/software.dat.gz
+	"${CHOWN}" root:root ${HOME}/.ssh/autoscaler_configuration_settings.dat
+	"${CHMOD}" 660 ${HOME}/.ssh/autoscaler_configuration_settings.dat
 fi
 
-if ( [ -f ${HOME}/.ssh/software.dat ] )
+if [ -f ${HOME}/.ssh/software.dat.gz ]
 then
-	/bin/chown root:root ${HOME}/.ssh/software.dat
-	/bin/chmod 660 ${HOME}/.ssh/software.dat
+	"${CHOWN}" root:root ${HOME}/.ssh/software.dat.gz
+	"${CHMOD}" 660 ${HOME}/.ssh/software.dat.gz
+fi
+
+if [ -f ${HOME}/.ssh/software.dat ]
+then
+	"${CHOWN}" root:root ${HOME}/.ssh/software.dat
+	"${CHMOD}" 660 ${HOME}/.ssh/software.dat
 fi
 
 #If you want to harden the security of your system you  can change the ownerships of these files to root but you won't be able
 #to "get rooted" using ${HOME}/super/Super.sh
-if ( [ -f ${HOME}/runtime/autoscaler_configuration_settings.dat ] )
+if [ -f ${HOME}/runtime/autoscaler_configuration_settings.dat ]
 then
 	#/bin/chown root:root ${HOME}/runtime/autoscaler_configuration_settings.dat
-	/bin/chmod 660 ${HOME}/runtime/autoscaler_configuration_settings.dat
+	"${CHMOD}" 660 ${HOME}/runtime/autoscaler_configuration_settings.dat
 fi
 
-if ( [ -f ${HOME}/runtime/software.dat ] )
+if [ -f ${HOME}/runtime/software.dat ]
 then
 	#/bin/chown root:root ${HOME}/runtime/software.dat
-	/bin/chmod 660 ${HOME}/runtime/software.dat
+	"${CHMOD}" 660 ${HOME}/runtime/software.dat
 fi
-
-
-
-
-

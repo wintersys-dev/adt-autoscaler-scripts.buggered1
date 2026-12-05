@@ -2,31 +2,27 @@
 #: Name:        SetupFirewall.sh
 #: Purpose:     Enforces Fail2Ban jails, TCP wrappers, SSH AllowUsers whitelists, and active firewall rulesets.
 #: Author:      Peter Winter
-#: Date:        26/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       SetupFirewall.sh
 #:              SetupFirewall.sh [-h|--help]
-#:
-#: Parameters:
-#:   None       Reads BUILDMACHINEIP, SERVERUSER, SSHPORT, VPCIPRANGE, FIREWALL, FAIL2BAN, and ACTIVEFIREWALLS.
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat and exported
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/utilities/config/ExtractConfigValue.sh
-#:   - ${HOME}/utilities/config/ExtractBuildStyleValues.sh
-#:   - ${HOME}/utilities/config/CheckConfigValue.sh
-#:   - ${HOME}/utilities/processing/RunServiceCommand.sh
-#:   - ${HOME}/services/security/config/fail2ban.conf
-#:   - ${HOME}/services/security/firewall/<firewall>/*
-#:   - External binaries: cat, echo, printf, grep, cut, awk, sed, mkdir, cp, rm, find, touch, sshd
-#:
-#: Exit Codes:
-#:   0          Firewall, Fail2Ban, and SSH hardening rules applied cleanly
-#:   1          Missing /home/homedir.dat, missing firewall backend, or configuration failure
+#:              Parameters:
+#:              None       Reads BUILDMACHINEIP, SERVERUSER, SSHPORT, VPCIPRANGE, FIREWALL, FAIL2BAN, and ACTIVEFIREWALLS.
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat and exported
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/utilities/config/ExtractConfigValue.sh
+#:              - ${HOME}/utilities/config/ExtractBuildStyleValues.sh
+#:              - ${HOME}/utilities/config/CheckConfigValue.sh
+#:              - ${HOME}/utilities/processing/RunServiceCommand.sh
+#:              - ${HOME}/services/security/config/fail2ban.conf
+#:              - ${HOME}/services/security/firewall/<firewall>/*
+#:              - External binaries: cat, echo, printf, grep, cut, awk, sed, mkdir, cp, rm, find, touch, sshd
+#:              Exit Codes:
+#:              0          Firewall, Fail2Ban, and SSH hardening rules applied cleanly
+#:              1          Missing /home/homedir.dat, missing firewall backend, or configuration failure
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -41,31 +37,29 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-
-# Exit immediately if any command exits with a non-zero status
-#set -x
 set -e
 
 # Render self-extracting help documentation when -h or --help is supplied
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
+        "${GREP}" '^#:' "$0" | "${CUT}" -c 4-
         exit 0
 fi
 
 # Resolve the server toolkit root directory from /home/homedir.dat
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
         export HOME
 else
-        /bin/echo "Application framework configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application framework configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 if [ -z "${HOME}" ] || [ ! -d "${HOME}" ]
 then
-        /bin/echo "Error: Resolved HOME directory '${HOME}' is invalid." >&2
+        "${ECHO}" "Error: Resolved HOME directory '${HOME}' is invalid." >&2
         exit 1
 fi
 
@@ -80,8 +74,8 @@ SERVER_USER="$("${config_extractor}" 'SERVERUSER')"
 SSH_PORT="$("${config_extractor}" 'SSHPORT')"
 VPC_IP_RANGE="$("${config_extractor}" 'VPCIPRANGE')"
 
-firewall="$("${style_extractor}" "FIREWALL" | /usr/bin/awk -F':' '{print $2}')"
-fail2ban_state="$("${style_extractor}" "FAIL2BAN" | /usr/bin/awk -F':' '{print $NF}')"
+firewall="$("${style_extractor}" "FIREWALL" | ${AWK} -F':' '{print $2}')"
+fail2ban_state="$("${style_extractor}" "FAIL2BAN" | ${AWK} -F':' '{print $NF}')"
 set -e
 
 # 1. Fail2Ban Jail Enforcement
@@ -89,30 +83,30 @@ if [ "${fail2ban_state}" = "active" ]
 then
         if [ ! -d /etc/fail2ban/jail.d ]
         then
-                /bin/mkdir -p /etc/fail2ban/jail.d
+                "${MKDIR}" -p /etc/fail2ban/jail.d
         fi
 
-        if [ ! -f /etc/fail2ban/jail.d/jail.local ] || ! /bin/grep -q '#ADTFAIL2BAN' /etc/fail2ban/jail.d/jail.local
+        if [ ! -f /etc/fail2ban/jail.d/jail.local ] || ! "${GREP}" -q '#ADTFAIL2BAN' /etc/fail2ban/jail.d/jail.local
         then
                 fail2ban_tmpl="${HOME}/services/security/config/fail2ban.conf"
                 if [ ! -r "${fail2ban_tmpl}" ]
                 then
-                        /bin/echo "Error: Fail2Ban template missing at ${fail2ban_tmpl}" >&2
+                        "${ECHO}" "Error: Fail2Ban template missing at ${fail2ban_tmpl}" >&2
                         exit 1
                 fi
 
-                /bin/cp "${fail2ban_tmpl}" /etc/fail2ban/jail.d/jail.local
-                [ -n "${SSH_PORT}" ] && /bin/sed -i "s|XXXXSSHPORTXXXX|${SSH_PORT}|g" /etc/fail2ban/jail.d/jail.local
-                [ -n "${VPC_IP_RANGE}" ] && /bin/sed -i "s|#XXXXVPCIPRANGEXXXX|${VPC_IP_RANGE}|g" /etc/fail2ban/jail.d/jail.local
-                [ -n "${BUILD_MACHINE_IP}" ] && /bin/sed -i "s|#XXXXBUILDMACHINEIPXXXX|${BUILD_MACHINE_IP}/32|g" /etc/fail2ban/jail.d/jail.local
+                "${CP}" "${fail2ban_tmpl}" /etc/fail2ban/jail.d/jail.local
+                [ -n "${SSH_PORT}" ] && "${SED}" -i "s|XXXXSSHPORTXXXX|${SSH_PORT}|g" /etc/fail2ban/jail.d/jail.local
+                [ -n "${VPC_IP_RANGE}" ] && "${SED}" -i "s|#XXXXVPCIPRANGEXXXX|${VPC_IP_RANGE}|g" /etc/fail2ban/jail.d/jail.local
+                [ -n "${BUILD_MACHINE_IP}" ] && "${SED}" -i "s|#XXXXBUILDMACHINEIPXXXX|${BUILD_MACHINE_IP}/32|g" /etc/fail2ban/jail.d/jail.local
                 "${service_runner}" fail2ban restart
         fi
 fi
 
 # Clear active marker if firewall.dat was touched within the last minute
-if [ -f "${HOME}/runtime/firewall.dat" ] && [ -n "$(/usr/bin/find "${HOME}/runtime/firewall.dat" -mmin -1 -print 2>/dev/null)" ]
+if [ -f "${HOME}/runtime/firewall.dat" ] && [ -n "$(${FIND} "${HOME}/runtime/firewall.dat" -mmin -1 -print 2>/dev/null)" ]
 then
-        /bin/rm -f "${HOME}/runtime/FIREWALL-ACTIVE"
+        "${RM}" -f "${HOME}/runtime/FIREWALL-ACTIVE"
 fi
 
 if [ -f "${HOME}/runtime/FIREWALL-ACTIVE" ]
@@ -123,26 +117,26 @@ fi
 # 2. Idempotent TCP Wrappers (/etc/hosts.allow & /etc/hosts.deny)
 if [ -n "${VPC_IP_RANGE}" ]
 then
-        vpc_prefix="$(printf '%s\n' "${VPC_IP_RANGE}" | /usr/bin/awk -F'.' '{print $1 "." $2 "." $3 "."}')"
+        vpc_prefix="$(printf '%s\n' "${VPC_IP_RANGE}" | "${AWK}" -F'.' '{print $1 "." $2 "." $3 "."}')"
         allow_vpc="sshd : ${vpc_prefix}"
-        if [ ! -f /etc/hosts.allow ] || ! /bin/grep -Fqx "${allow_vpc}" /etc/hosts.allow
+        if [ ! -f /etc/hosts.allow ] || ! "${GREP}" -Fqx "${allow_vpc}" /etc/hosts.allow
         then
-                /bin/echo "${allow_vpc}" >> /etc/hosts.allow
+                "${ECHO}" "${allow_vpc}" >> /etc/hosts.allow
         fi
 fi
 
 if [ -n "${BUILD_MACHINE_IP}" ]
 then
         allow_build="sshd : ${BUILD_MACHINE_IP}"
-        if [ ! -f /etc/hosts.allow ] || ! /bin/grep -Fqx "${allow_build}" /etc/hosts.allow
+        if [ ! -f /etc/hosts.allow ] || ! "${GREP}" -Fqx "${allow_build}" /etc/hosts.allow
         then
-                /bin/echo "${allow_build}" >> /etc/hosts.allow
+                "${ECHO}" "${allow_build}" >> /etc/hosts.allow
         fi
 fi
 
-if [ ! -f /etc/hosts.deny ] || ! /bin/grep -Fqx "ALL : ALL" /etc/hosts.deny
+if [ ! -f /etc/hosts.deny ] || ! "${GREP}" -Fqx "ALL : ALL" /etc/hosts.deny
 then
-        /bin/echo "ALL : ALL" >> /etc/hosts.deny
+        "${ECHO}" "ALL : ALL" >> /etc/hosts.deny
 fi
 
 if [ "$("${config_checker}" 'ACTIVEFIREWALLS:1')" = "0" ] && [ "$("${config_checker}" 'ACTIVEFIREWALLS:3')" = "0" ]
@@ -152,7 +146,7 @@ fi
 
 if [ -f "${HOME}/runtime/authenticator/ipaddresses.dat" ]
 then
-        /bin/rm -f "${HOME}/runtime/authenticator/ipaddresses.dat"
+        "${RM}" -f "${HOME}/runtime/authenticator/ipaddresses.dat"
 fi
 
 # 3. Idempotent SSH AllowUsers Hardening
@@ -160,20 +154,20 @@ sshd_dropin_dir="/etc/ssh/sshd_config.d"
 sshd_hardening_conf="${sshd_dropin_dir}/99-hardening.conf"
 if [ ! -d "${sshd_dropin_dir}" ]
 then
-        /bin/mkdir -p "${sshd_dropin_dir}"
+        "${MKDIR}" -p "${sshd_dropin_dir}"
 fi
 if [ ! -f "${sshd_hardening_conf}" ]
 then
-        /usr/bin/touch "${sshd_hardening_conf}"
+        "${TOUCH}" "${sshd_hardening_conf}"
 fi
 
 updated_ssh="0"
 if [ -n "${SERVER_USER}" ] && [ -n "${VPC_IP_RANGE}" ]
 then
         allow_vpc_ssh="AllowUsers ${SERVER_USER}@${VPC_IP_RANGE}"
-        if ! /bin/grep -Fq "${VPC_IP_RANGE}" /etc/ssh/sshd_config && ! /bin/grep -Fqx "${allow_vpc_ssh}" "${sshd_hardening_conf}"
+        if ! "${GREP}" -Fq "${VPC_IP_RANGE}" /etc/ssh/sshd_config && ! "${GREP}" -Fqx "${allow_vpc_ssh}" "${sshd_hardening_conf}"
         then
-                /bin/echo "${allow_vpc_ssh}" >> "${sshd_hardening_conf}"
+                "${ECHO}" "${allow_vpc_ssh}" >> "${sshd_hardening_conf}"
                 updated_ssh="1"
         fi
 fi
@@ -181,18 +175,18 @@ fi
 if [ -n "${SERVER_USER}" ] && [ -n "${BUILD_MACHINE_IP}" ]
 then
         allow_build_ssh="AllowUsers ${SERVER_USER}@${BUILD_MACHINE_IP}"
-        if ! /bin/grep -Fq "${BUILD_MACHINE_IP}" /etc/ssh/sshd_config && ! /bin/grep -Fqx "${allow_build_ssh}" "${sshd_hardening_conf}"
+        if ! "${GREP}" -Fq "${BUILD_MACHINE_IP}" /etc/ssh/sshd_config && ! "${GREP}" -Fqx "${allow_build_ssh}" "${sshd_hardening_conf}"
         then
-                /bin/echo "${allow_build_ssh}" >> "${sshd_hardening_conf}"
+                "${ECHO}" "${allow_build_ssh}" >> "${sshd_hardening_conf}"
                 updated_ssh="1"
         fi
 fi
 
 if [ "${updated_ssh}" = "1" ]
 then
-        if [ -x /usr/sbin/sshd ] && ! /usr/sbin/sshd -t
+        if [ -x /usr/sbin/sshd ] && ! "${SSHD}" -t
         then
-                /bin/echo "Error: sshd configuration test failed after updating ${sshd_hardening_conf}; skipping SSH restart to prevent lockout." >&2
+                "${ECHO}" "Error: sshd configuration test failed after updating ${sshd_hardening_conf}; skipping SSH restart to prevent lockout." >&2
                 exit 1
         fi
         "${service_runner}" "ssh" restart
@@ -201,7 +195,7 @@ fi
 # 4. Firewall Backend Rule Enforcement
 if [ -z "${firewall}" ] || [ ! -d "${HOME}/services/security/firewall/${firewall}" ]
 then
-        /bin/echo "Error: Firewall driver directory missing or invalid for '${firewall}'." >&2
+        "${ECHO}" "Error: Firewall driver directory missing or invalid for '${firewall}'." >&2
         exit 1
 fi
 
@@ -219,7 +213,7 @@ do
         step_script="${firewall_dir}/${fw_step}"
         if [ ! -x "${step_script}" ]
         then
-                /bin/echo "Error: Firewall step script missing or not executable at ${step_script}" >&2
+                "${ECHO}" "Error: Firewall step script missing or not executable at ${step_script}" >&2
                 exit 1
         fi
 
@@ -233,7 +227,7 @@ do
                 updated="1"
         elif [ "${step_exit}" -ne 0 ]
         then
-                /bin/echo "Error: ${fw_step} failed with exit code ${step_exit}." >&2
+                "${ECHO}" "Error: ${fw_step} failed with exit code ${step_exit}." >&2
                 failed="1"
         fi
 done
@@ -242,9 +236,8 @@ done
 
 if [ "${failed}" -eq 1 ]
 then
-        /bin/echo "Error: Seting up firewall failed at least one step." >&2
+        "${ECHO}" "Error: Seting up firewall failed at least one step." >&2
         exit 1
 else
         exit 0
 fi
-

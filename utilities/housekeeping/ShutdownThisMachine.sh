@@ -1,12 +1,15 @@
 #!/bin/sh
-####################################################################################################################
-# Author: Peter Winter
-# Date:   07/06/2016
-# Description : This script is used to shutdown the autoscaler. You can do any cleanup you want in this script
-# but to ensure system consistency all shutdowns shoud done through this script rather than through the provider's GUI interface
-########################################################################################################################
+#: Name:        ShutdownThisMachine.sh
+#: Purpose:     Wintersys Agile Deployment Toolkit script (ShutdownThisMachine.sh).
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       ShutdownThisMachine.sh [options]
+#:              ShutdownThisMachine.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -16,51 +19,55 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#######################################################################################################
-#######################################################################################################
-#set -x
-
-HOME="`/bin/cat /home/homedir.dat`"
-
-/bin/echo ""
-/bin/echo "#######################################################################"
-/bin/echo "Shutting down a machine with IP ADDRESS: `${HOME}/utilities/processing/GetPublicIP.sh`"
-/bin/echo "#######################################################################"
-/bin/echo ""
-
-
-if ( [ -f ${HOME}/runtime/NOT_AUTHORISED_TO_SCALE ] )
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-	/bin/rm ${HOME}/runtime/NOT_AUTHORISED_TO_SCALE
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
 fi
 
-/bin/touch ${HOME}/runtime/AUTHORISED_TO_SCALE
+HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 
-if ( [ "`/bin/ls ${HOME}/runtime/AUTO*MON 2>/dev/null`" != "" ] )
+"${ECHO}" ""
+"${ECHO}" "#######################################################################"
+"${ECHO}" "Shutting down a machine with IP ADDRESS: $(${HOME}/utilities/processing/GetPublicIP.sh)"
+"${ECHO}" "#######################################################################"
+"${ECHO}" ""
+
+
+if [ -f ${HOME}/runtime/NOT_AUTHORISED_TO_SCALE ]
 then
-	/bin/rm ${HOME}/runtime/AUTO*MON* 2>/dev/null
+	"${RM}" ${HOME}/runtime/NOT_AUTHORISED_TO_SCALE
 fi
 
-if ( [ -f ${HOME}/runtime/autoscalelock.file ] )
+"${TOUCH}" ${HOME}/runtime/AUTHORISED_TO_SCALE
+
+if [ "$(${LS} ${HOME}/runtime/AUTO*MON 2>/dev/null)" != "" ]
 then
-	/bin/rm ${HOME}/runtime/autoscalelock.file
+	"${RM}" ${HOME}/runtime/AUTO*MON* 2>/dev/null
 fi
 
-if ( [ "`/bin/ls ${HOME}/runtime/beingbuiltips/* 2>/dev/null`" != "" ] )
+if [ -f ${HOME}/runtime/autoscalelock.file ]
 then
-	/bin/rm -r ${HOME}/runtime/beingbuiltips/*
+	"${RM}" ${HOME}/runtime/autoscalelock.file
 fi
 
-if ( [ "`/bin/ls ${HOME}/runtime/beingbuiltpublicips/* 2>/dev/null`" != "" ] )
+if [ "$(${LS} ${HOME}/runtime/beingbuiltips/* 2>/dev/null)" != "" ]
 then
-	/bin/rm -r ${HOME}/runtime/beingbuiltpublicips/*
+	"${RM}" -r ${HOME}/runtime/beingbuiltips/*
 fi
 
-if ( [ "${1}" = "halt" ] )
+if [ "$(${LS} ${HOME}/runtime/beingbuiltpublicips/* 2>/dev/null)" != "" ]
 then
-	/usr/sbin/shutdown -h now
-elif ( [ "${1}" = "reboot" ] )
+	"${RM}" -r ${HOME}/runtime/beingbuiltpublicips/*
+fi
+
+if [ "${1}" = "halt" ]
 then
-	/usr/sbin/shutdown -r now
+	"${SHUTDOWN}" -h now
+elif [ "${1}" = "reboot" ]
+then
+	"${SHUTDOWN}" -r now
 fi

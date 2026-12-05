@@ -1,13 +1,15 @@
 #!/bin/sh
-#####################################################################################
-# Author: Peter Winter
-# Date :  9/4/2016
-# Description: Keep addition archives around for 5 minutes (300 seconds)
-# and once these archives are more than 5 minutes old they can be deleted and the 
-# historical copy will then become the authoritative archive.
-#####################################################################################
+#: Name:        HousekeepDeletionsSyncing.sh
+#: Purpose:     Keep addition archives around for 5 minutes (300 seconds)
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       HousekeepDeletionsSyncing.sh [options]
+#:              HousekeepDeletionsSyncing.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -17,22 +19,30 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-####################################################################################
-#set -x
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
 
 target_directory="${1}"
 bucket_type="${2}"
 
-deletions="`${HOME}/services/datastore/operations/ListFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/deletions/*" "${target_directory}"`"
+deletions="$(${HOME}/services/datastore/operations/ListFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/deletions/*" "${target_directory}")"
 
 for deletion in ${deletions}
 do
-        current_time="`/usr/bin/date +%s`"
-        processing_time="`/bin/echo ${deletion} | /usr/bin/awk -F'-' '{print $2}'`"
+        current_time="$(${DATE} +%s)"
+        processing_time="$(${ECHO} ${deletion} | ${AWK} -F'-' '{print $2}')"
         
-        if ( [ "`/usr/bin/expr ${current_time} - ${processing_time}`" -gt "60" ] )
+        if [ "$((current_time - processing_time))" -gt "60" ]
         then
                 ${HOME}/services/datastore/operations/DeleteFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/deletions/${deletion}" "distributed" "${target_directory}"
         fi

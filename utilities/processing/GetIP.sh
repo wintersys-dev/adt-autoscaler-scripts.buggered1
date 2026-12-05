@@ -1,12 +1,15 @@
 #!/bin/sh
-############################################################################################################################
-# Author : Peter Winter
-# Date   : 13/06/2016
-# Description : Gets the private ip address of the machine. In certain cases, it also refreshes or reinitialises
-# the private networking.
-###############################################################################################################################
+#: Name:        GetIP.sh
+#: Purpose:     Wintersys Agile Deployment Toolkit script (GetIP.sh).
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       GetIP.sh [options]
+#:              GetIP.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -16,17 +19,24 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#######################################################################################################
-#######################################################################################################
-##set -x
-
-if ( [ -f ${HOME}/EXOSCALE ] )
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-	/usr/sbin/dhclient 1>/dev/null 2>/dev/null
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
 fi
 
-private_ip_anchor="`${HOME}/utilities/config/ExtractConfigValue.sh 'VPCIPRANGE' | /usr/bin/awk -F'.' '{print $1}'`"
-/usr/bin/nmcli -p device show | grep "IP4\.ADDRESS\[1\]" | /usr/bin/awk '{print $NF}' | /bin/grep "^${private_ip_anchor}\." | /bin/sed "s,/.*,," | /usr/bin/tail -1
-${HOME}/utilities/config/StoreConfigValue.sh 'MYIP' "${IP}"
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
 
+if [ -f ${HOME}/EXOSCALE ]
+then
+	"${DHCLIENT}" 1>/dev/null 2>/dev/null
+fi
+
+private_ip_anchor="$(${HOME}/utilities/config/ExtractConfigValue.sh 'VPCIPRANGE' | "${AWK}" -F'.' '{print $1}')"
+"${NMCLI}" -p device show | grep "IP4\.ADDRESS\[1\]" | "${AWK}" '{print $NF}' | "${GREP}" "^${private_ip_anchor}\." | "${SED}" "s,/.*,," | "${TAIL}" -1
+${HOME}/utilities/config/StoreConfigValue.sh 'MYIP' "${IP}"

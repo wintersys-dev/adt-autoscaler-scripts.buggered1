@@ -2,29 +2,25 @@
 #: Name:        GetRecordID.sh
 #: Purpose:     Resolves the unique Cloudflare DNS record identifier matching an FQDN and IP address.
 #: Author:      Peter Winter
-#: Date:        26/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       GetRecordID.sh <fqdn> <ip_address>
 #:              GetRecordID.sh [-h|--help]
-#:
-#: Parameters:
-#:   $1         [Required] Target Fully Qualified Domain Name (e.g., "://domain.com")
-#:   $2         [Required] Target IPv4/IPv6 address to match against DNS records
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/runtime/software.dat
-#:   - ${HOME}/utilities/config/ExtractConfigValue.sh
-#:   - ${HOME}/services/dns/cloudflare/<ORCHESTRATION_TOOL>/get_record_id.sh
-#:   - External binaries: cat, echo, grep, cut, awk
-#:
-#: Exit Codes:
-#:   0          Matching Cloudflare DNS record ID successfully resolved and printed to stdout
-#:   1          Missing /home/homedir.dat, missing arguments, missing config, or API failure
+#:              Parameters:
+#:              $1         [Required] Target Fully Qualified Domain Name (e.g., "://domain.com")
+#:              $2         [Required] Target IPv4/IPv6 address to match against DNS records
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/runtime/software.dat
+#:              - ${HOME}/utilities/config/ExtractConfigValue.sh
+#:              - ${HOME}/services/dns/cloudflare/<ORCHESTRATION_TOOL>/get_record_id.sh
+#:              - External binaries: cat, echo, grep, cut, awk
+#:              Exit Codes:
+#:              0          Matching Cloudflare DNS record ID successfully resolved and printed to stdout
+#:              1          Missing /home/homedir.dat, missing arguments, missing config, or API failure
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -39,30 +35,28 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-
-# Exit immediately if any command exits with a non-zero status
-#set -x
 set -e
 
 # Render self-extracting help documentation when -h or --help is supplied
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
+        "${GREP}" '^#:' "$0" | "${CUT}" -c 4-
         exit 0
 fi
 
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 else
-        /bin/echo "Application framework configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application framework configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 if [ -z "${1}" ] || [ -z "${2}" ]
 then
-        /bin/echo "Error: Fully Qualified Domain Name and ip address are required" >&2
-        /bin/echo "Usage: $0 <fqdn> <ip_address>" >&2
+        "${ECHO}" "Error: Fully Qualified Domain Name and ip address are required" >&2
+        "${ECHO}" "Usage: $0 <fqdn> <ip_address>" >&2
         exit 1
 fi
 
@@ -75,22 +69,22 @@ set -e
 
 if [ -z "${DNS_CHOICE}" ]
 then
-        /bin/echo "Error: Failed to fetch required context variable (DNSCHOICE)." >&2
+        "${ECHO}" "Error: Failed to fetch required context variable (DNSCHOICE)." >&2
         exit 1
 fi
 
 software_file="${HOME}/runtime/software.dat"
 if [ ! -f "${software_file}" ] || [ ! -r "${software_file}" ]
 then
-        /bin/echo "Error: Cannot read software configuration file at ${software_file}" >&2
+        "${ECHO}" "Error: Cannot read software configuration file at ${software_file}" >&2
         exit 1
 fi
 
-orchestration_tool="$(/usr/bin/awk -F':' '/^ORCHESTRATION_TOOL:/ {print $NF}' "${software_file}")"
+orchestration_tool="$(${AWK} -F':' '/^ORCHESTRATION_TOOL:/ {print $NF}' "${software_file}")"
 
 if [ -z "${orchestration_tool}" ]
 then
-        /bin/echo "Error: ORCHESTRATION_TOOL not found in ${software_file}" >&2
+        "${ECHO}" "Error: ORCHESTRATION_TOOL not found in ${software_file}" >&2
         exit 1
 fi
 
@@ -106,9 +100,8 @@ set -e
 
 if [ "${exit_code}" -ne 0 ]
 then
-        /bin/echo "Failed to get record ID for ${website_url} and ip address ${ip}" >&2
+        "${ECHO}" "Failed to get record ID for ${website_url} and ip address ${ip}" >&2
         exit 1
 fi
 
 exit 0
-

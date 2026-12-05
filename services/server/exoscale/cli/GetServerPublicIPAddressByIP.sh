@@ -1,11 +1,15 @@
 #!/bin/sh
-############################################################################
-# Author : Peter Winter
-# Date   : 13/06/2016
-# Description : This script gets a machine's public ip based on its private ip
-#############################################################################
+#: Name:        GetServerPublicIPAddressByIP.sh
+#: Purpose:     Wintersys Agile Deployment Toolkit script (GetServerPublicIPAddressByIP.sh).
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       GetServerPublicIPAddressByIP.sh [options]
+#:              GetServerPublicIPAddressByIP.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,15 +19,23 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-####################################################################################
-#set -x
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-export HOME="`/bin/cat /home/homedir.dat`"
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
+export HOME="$(${CAT} /home/homedir.dat)"
 
 ip="${1}"
 
-	zone="`${HOME}/utilities/config/ExtractConfigValue.sh 'REGION'`"
-	server_name="`/usr/bin/exo compute private-network show adt_private_net_${zone} --zone ${zone} -O json | /usr/bin/jq -r '.leases[] | select(.ip_address=="'${ip}'") | .instance'`"
-	/usr/bin/exo compute instance list --zone ${zone} -O json | /usr/bin/jq -r '.[] | select (.name =="'${server_name}'").ip_address' 
+	zone="$(${HOME}/utilities/config/ExtractConfigValue.sh 'REGION')"
+	server_name="$(${EXO} compute private-network show adt_private_net_${zone} --zone ${zone} -O json | ${JQ} -r '.leases[] | select(.ip_address=="'${ip}'") | .instance')"
+	"${EXO}" compute instance list --zone ${zone} -O json | "${JQ}" -r '.[] | select (.name =="'${server_name}'").ip_address'

@@ -1,11 +1,15 @@
 #!/bin/sh
-######################################################################################################
-# Description: This script will install clam av anti virus
-# Author: Peter Winter
-# Date: 17/01/2017
-#######################################################################################################
+#: Name:        InstallClamAV.sh
+#: Purpose:     This script will install clam av anti virus
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       InstallClamAV.sh [options]
+#:              InstallClamAV.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,40 +19,44 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#######################################################################################################
-#######################################################################################################
-#set -x
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-if ( [ "${1}" != "" ] )
+if [ "${1}" != "" ]
 then
         buildos="${1}"
 fi
 
-if ( [ "${buildos}" = "" ] )
+if [ "${buildos}" = "" ]
 then
-        BUILDOS="`${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDOS'`"
+        BUILDOS="$(${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDOS')"
 else 
         BUILDOS="${buildos}"
 fi
-HOME="`/bin/cat /home/homedir.dat`"
+HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 
 manager=""
 options=""
 tail_options=""
-if ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | /usr/bin/awk -F':' '{print $NF}'`" = "apt" ] )
+if [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | ${AWK} -F':' '{print $NF}')" = "apt" ]
 then
-	manager="/usr/bin/apt"
+	manager="${APT}"
 	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | /usr/bin/awk -F':' '{print $NF}'`" = "apt-get" ] )
+elif [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | ${AWK} -F':' '{print $NF}')" = "apt-get" ]
 then
-	manager="/usr/bin/apt-get"
+	manager="${APT_GET}"
 	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | /usr/bin/awk -F':' '{print $NF}'`" = "nala" ] )
+elif [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | ${AWK} -F':' '{print $NF}')" = "nala" ]
 then
 	manager="${HOME}/installation/nala_wrapper.sh"
 	tail_options="-y"
-elif ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | /usr/bin/awk -F':' '{print $NF}'`" = "aptitude" ] )
+elif [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | ${AWK} -F':' '{print $NF}')" = "aptitude" ]
 then
         manager="${HOME}/installation/aptitude_wrapper.sh"
         options="-y -o Dpkg::Options::='--force-confdef' -o Dpkg::Options::='--force-confold'"
@@ -58,33 +66,33 @@ export DEBIAN_FRONTEND=noninteractive
 install_command="${manager} ${options} install "
 
 count="0"
-while ( ( [ ! -x /usr/bin/freshclam ] || [ ! -x /usr/bin/clamscan ] ) && [ "${count}" -lt "5" ] )
+while ( [ ! -x /usr/bin/freshclam ] || [ ! -x /usr/bin/clamscan ] ) && [ "${count}" -lt "5" ]
 do
-        if ( [ "${manager}" != "" ] )
+        if [ "${manager}" != "" ]
         then
-                if ( [ "${BUILDOS}" = "ubuntu" ] )
+                if [ "${BUILDOS}" = "ubuntu" ]
                 then
                         eval ${install_command} clamav clamav-daemon clamav-freshclam clamdscan ${tail_options}
                 fi
 
-                if ( [ "${BUILDOS}" = "debian" ] )
+                if [ "${BUILDOS}" = "debian" ]
                 then
                         eval ${install_command} clamav clamav-daemon clamav-freshclam clamdscan ${tail_options}
                 fi
         fi
-        count="`/usr/bin/expr ${count} + 1`"
+        count="$((count + 1))"
 done
 
 
-if ( ( [ ! -x /usr/bin/freshclam ] || [ ! -x /usr/bin/clamscan ] ) && [ "${count}" = "5" ] )
+if ( [ ! -x /usr/bin/freshclam ] || [ ! -x /usr/bin/clamscan ] ) && [ "${count}" = "5" ]
 then
         ${HOME}/services/email/SendEmail.sh "INSTALLATION ERROR ClamAV" "I believe that ClamAV hasn't installed correctly, please investigate" "ERROR"
         exit
 else
-        /bin/touch ${HOME}/runtime/installedsoftware/InstallClamAV.sh
+        "${TOUCH}" ${HOME}/runtime/installedsoftware/InstallClamAV.sh
 fi
 
 ${HOME}/utilities/processing/RunServiceCommand.sh clamav-freshclam stop
 ${HOME}/utilities/processing/RunServiceCommand.sh clamav-daemon restart
 
-/usr/bin/freshclam
+"${FRESHCLAM}"

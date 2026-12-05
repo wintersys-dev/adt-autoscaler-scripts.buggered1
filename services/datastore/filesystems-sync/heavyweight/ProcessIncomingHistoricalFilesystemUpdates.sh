@@ -1,15 +1,15 @@
 #!/bin/sh
-#####################################################################################
-# Author: Peter Winter
-# Date :  9/4/2016
-# Description: When a new machine is deployed (as the result of an autoscaling event)
-# then the existing machines might well have updated s and so when a new machine
-# is built (or a machine has been offline for a period of time for some reason, a reboot
-# maybe) then the current set of historical archives need to be applied to bring the 
-# machines up to date with the other webservers in the fleet.
-#####################################################################################
+#: Name:        ProcessIncomingHistoricalFilesystemUpdates.sh
+#: Purpose:     When a new machine is deployed (as the result of an autoscaling event)
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       ProcessIncomingHistoricalFilesystemUpdates.sh [options]
+#:              ProcessIncomingHistoricalFilesystemUpdates.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -19,115 +19,123 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-####################################################################################
-#set -x
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
 
 target_directory="${1}"
 bucket_type="${2}"
 
-machine_ip="`${HOME}/utilities/processing/GetIP.sh`"
+machine_ip="$(${HOME}/utilities/processing/GetIP.sh)"
 additions_present="0"
 deletions_present="0"
 
-if ( [ "`${HOME}/services/datastore/operations/ListFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/historical/additions/" "${target_directory}"`" != "" ] )
+if [ "$(${HOME}/services/datastore/operations/ListFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/historical/additions/" "${target_directory}")" != "" ]
 then
         additions_present="1"
 fi
 
-if ( [ "`${HOME}/services/datastore/operations/ListFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/historical/deletions/" "${target_directory}"`" != "" ] )
+if [ "$(${HOME}/services/datastore/operations/ListFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/historical/deletions/" "${target_directory}")" != "" ]
 then
         deletions_present="1"
 fi
 
-if ( [ "${additions_present}" = "1" ] )
+if [ "${additions_present}" = "1" ]
 then
-        additions="`${HOME}/services/datastore/operations/ListFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/historical/additions/" "${target_directory}"`"
+        additions="$(${HOME}/services/datastore/operations/ListFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/historical/additions/" "${target_directory}")"
         for addition in ${additions}
         do
                 ${HOME}/services/datastore/operations/GetFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/historical/additions/${addition}" "${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions"  "${target_directory}"
         done
 fi
 
-if ( [ "${deletions_present}" = "1" ] )
+if [ "${deletions_present}" = "1" ]
 then
-        deletions="`${HOME}/services/datastore/operations/ListFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/historical/deletions/" "${target_directory}"`"
+        deletions="$(${HOME}/services/datastore/operations/ListFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/historical/deletions/" "${target_directory}")"
         for deletion in ${deletions}
         do
                 ${HOME}/services/datastore/operations/GetFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/historical/deletions/${deletion}" "${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions" "${target_directory}"
         done
 fi
 
-if ( [ "${deletions_present}" = "1" ] )
+if [ "${deletions_present}" = "1" ]
 then
-        archives="`/bin/ls -I processed ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions`"
+        archives="$(${LS} -I processed ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions)"
         audit_header="not done"
         for archive in ${archives}
         do
-                if ( [ "`/bin/echo ${archive} | /bin/grep "${machine_ip}"`" = "" ] && [ ! -f ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/processed/${archive} ] )
+                if [ "$(${ECHO} ${archive} | ${GREP} "${machine_ip}")" = "" ] && [ ! -f ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/processed/${archive} ]
                 then
-                        if ( [ "${audit_header}" = "not done" ] )
+                        if [ "${audit_header}" = "not done" ]
                         then
-                                /bin/echo "======================================================================"  >> ${HOME}/runtime/filesystem_sync/audit/deletions.log
-                                /bin/echo "FILES REMOVED THIS TIME  (`/usr/bin/date`)" >> ${HOME}/runtime/filesystem_sync/audit/deletions.log
-                                /bin/echo "======================================================================"  >> ${HOME}/runtime/filesystem_sync/audit/deletions.log
-                                /bin/echo "" >> ${HOME}/runtime/filesystem_sync/audit/deletions.log
+                                "${ECHO}" "======================================================================"  >> ${HOME}/runtime/filesystem_sync/audit/deletions.log
+                                "${ECHO}" "FILES REMOVED THIS TIME  ($(${DATE}))" >> ${HOME}/runtime/filesystem_sync/audit/deletions.log
+                                "${ECHO}" "======================================================================"  >> ${HOME}/runtime/filesystem_sync/audit/deletions.log
+                                "${ECHO}" "" >> ${HOME}/runtime/filesystem_sync/audit/deletions.log
                                 audit_header="done"
                         fi
-                        /bin/echo "" >> ${HOME}/runtime/filesystem_sync/audit/deletions.log
-                        /bin/echo "Removed files from this machine's filesystem from archive: ${archive}" >> ${HOME}/runtime/filesystem_sync/audit/deletions.log
-                        /bin/echo "" >> ${HOME}/runtime/filesystem_sync/audit/deletions.log
-                        /bin/cat ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/${archive} >> ${HOME}/runtime/filesystem_sync/audit/deletions.log
+                        "${ECHO}" "" >> ${HOME}/runtime/filesystem_sync/audit/deletions.log
+                        "${ECHO}" "Removed files from this machine's filesystem from archive: ${archive}" >> ${HOME}/runtime/filesystem_sync/audit/deletions.log
+                        "${ECHO}" "" >> ${HOME}/runtime/filesystem_sync/audit/deletions.log
+                        "${CAT}" ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/${archive} >> ${HOME}/runtime/filesystem_sync/audit/deletions.log
 
-                        /usr/bin/xargs rm < ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming/deletions/${archive}
-                        if ( [ "$?" != "0" ] )
+                        "${XARGS}" rm < ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming/deletions/${archive}
+                        if [ "$?" != "0" ]
                         then
-                                for file in `/bin/cat ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/${archive}`
+                                for file in $("${CAT}" ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/${archive})
                                 do
-                                        /bin/rm ${file} 2>/dev/null
+                                        "${RM}" ${file} 2>/dev/null
                                 done
                         fi
                 fi
-                /bin/cp ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/${archive} ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/processed/${archive}
+                "${CP}" ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/${archive} ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/processed/${archive}
         done
-        /usr/bin/find ${target_directory} -type d -empty -delete
-        /usr/bin/find ${target_directory}1 -type d -empty -delete
+        "${FIND}" ${target_directory} -type d -empty -delete
+        "${FIND}" ${target_directory}1 -type d -empty -delete
 fi
 
-if ( [ "${additions_present}" = "1" ] )
+if [ "${additions_present}" = "1" ]
 then
-        archives="`/bin/ls -I processed ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions`"
+        archives="$(${LS} -I processed ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions)"
         audit_header="not done"
         for archive in ${archives}
         do
-                if ( [ "`/bin/echo ${archive} | /bin/grep "${machine_ip}"`" = "" ] &&  [ ! -f ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/processed/${archive} ] )
+                if [ "$(${ECHO} ${archive} | ${GREP} "${machine_ip}")" = "" ] &&  [ ! -f ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/processed/${archive} ]
                 then
-                        if ( [ "${audit_header}" = "not done" ] )
+                        if [ "${audit_header}" = "not done" ]
                         then
-                                /bin/echo "======================================================================"  >> ${HOME}/runtime/filesystem_sync/audit/additions.log
-                                /bin/echo "FILES ADDED THIS TIME  (`/usr/bin/date`)" >> ${HOME}/runtime/filesystem_sync/audit/additions.log
-                                /bin/echo "======================================================================"  >> ${HOME}/runtime/filesystem_sync/audit/additions.log
-                                /bin/echo "" >> ${HOME}/runtime/filesystem_sync/audit/additions.log
+                                "${ECHO}" "======================================================================"  >> ${HOME}/runtime/filesystem_sync/audit/additions.log
+                                "${ECHO}" "FILES ADDED THIS TIME  ($(${DATE}))" >> ${HOME}/runtime/filesystem_sync/audit/additions.log
+                                "${ECHO}" "======================================================================"  >> ${HOME}/runtime/filesystem_sync/audit/additions.log
+                                "${ECHO}" "" >> ${HOME}/runtime/filesystem_sync/audit/additions.log
                                 audit_header="done"
                         fi
 
-                        /bin/echo "" >> ${HOME}/runtime/filesystem_sync/audit/additions.log
-                        /bin/echo "Added files to this machine's filesystem from archive ${archive}" >> ${HOME}/runtime/filesystem_sync/audit/additions.log
-                        /bin/echo "" >> ${HOME}/runtime/filesystem_sync/audit/additions.log
-                        /bin/tar tvfz ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/${archive}  | /bin/sed 's:^:^/:g' >> ${HOME}/runtime/filesystem_sync/audit/additions.log
-                        /bin/tar xvfpz ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/${archive} -C / --same-owner --same-permissions
-                        root_dirs="`/bin/tar tvfpz ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/${archive} | /usr/bin/awk -F'/' '{print $5}' | /usr/bin/uniq`"
+                        "${ECHO}" "" >> ${HOME}/runtime/filesystem_sync/audit/additions.log
+                        "${ECHO}" "Added files to this machine's filesystem from archive ${archive}" >> ${HOME}/runtime/filesystem_sync/audit/additions.log
+                        "${ECHO}" "" >> ${HOME}/runtime/filesystem_sync/audit/additions.log
+                        "${TAR}" tvfz ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/${archive}  | "${SED}" 's:^:^/:g' >> ${HOME}/runtime/filesystem_sync/audit/additions.log
+                        "${TAR}" xvfpz ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/${archive} -C / --same-owner --same-permissions
+                        root_dirs="$(${TAR} tvfpz ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/${archive} | ${AWK} -F'/' '{print $5}' | "${UNIQ}")"
                         for root_dir in ${root_dirs}
                         do
-                                /bin/chown -R www-data:www-data ${target_directory}/${root_dir}
-                                /bin/chown -R www-data:www-data ${target_directory}1/${root_dir}
-                                /usr/bin/find ${target_directory}/${root_dir} -type d -exec chmod 755 {} + 
-                                /usr/bin/find ${target_directory}1/${root_dir} -type d -exec chmod 755 {} + 
-                                /usr/bin/find ${target_directory}/${root_dir} -type f -exec chmod 644 {} + 
-                                /usr/bin/find ${target_directory}1/${root_dir} -type f -exec chmod 644 {} +  
+                                "${CHOWN}" -R www-data:www-data ${target_directory}/${root_dir}
+                                "${CHOWN}" -R www-data:www-data ${target_directory}1/${root_dir}
+                                "${FIND}" ${target_directory}/${root_dir} -type d -exec chmod 755 {} + 
+                                "${FIND}" ${target_directory}1/${root_dir} -type d -exec chmod 755 {} + 
+                                "${FIND}" ${target_directory}/${root_dir} -type f -exec chmod 644 {} + 
+                                "${FIND}" ${target_directory}1/${root_dir} -type f -exec chmod 644 {} +  
                         done
                 fi
-                /bin/cp ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/${archive} ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/processed/${archive}
+                "${CP}" ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/${archive} ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/processed/${archive}
         done
 fi

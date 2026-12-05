@@ -1,11 +1,15 @@
 #!/bin/sh
+#: Name:        InstallS5CMD.sh
+#: Purpose:     Install the s3cmd tool for manipulating the Datastores
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       InstallS5CMD.sh [options]
+#:              InstallS5CMD.sh [-h|--help]
 ###################################################################################
-# Author: Peter Winter
-# Date :  9/4/2016
-# Description: Install the s3cmd tool for manipulating the Datastores
-####################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,71 +19,79 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#####################################################################################
-#####################################################################################
-#set -x
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-if ( [ "${1}" != "" ] )
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
+if [ "${1}" != "" ]
 then
 	buildos="${1}"
 fi
 
-if ( [ "${buildos}" = "" ] )
+if [ "${buildos}" = "" ]
 then
-	BUILDOS="`${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDOS'`"
+	BUILDOS="$(${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDOS')"
 else 
 	BUILDOS="${buildos}"
 fi
 
-cwd="`/usr/bin/pwd`"
+cwd="$(${PWD})"
 count="0"
-while ( [ ! -f /usr/bin/s5cmd ] && [ "${count}" -lt "5" ] )
+while [ ! -f /usr/bin/s5cmd ] && [ "${count}" -lt "5" ]
 do
-	if ( [ "${BUILDOS}" = "ubuntu" ] )
+	if [ "${BUILDOS}" = "ubuntu" ]
 	then
-		if ( [ "`${HOME}/utilities/config/CheckBuildStyle.sh 'DATASTORETOOL:s5cmd:binary'`" = "1" ] )
+		if [ "$(${HOME}/utilities/config/CheckBuildStyle.sh 'DATASTORETOOL:s5cmd:binary')" = "1" ]
 		then
 			cd /opt
-			/usr/bin/wget "`/usr/bin/wget -q -O - https://api.github.com/repos/peak/s5cmd/releases/latest  | /usr/bin/jq -r '.assets[] | select (.name | contains ("amd64"))'.browser_download_url`"
-			/usr/bin/dpkg -i /opt/s5cmd_*_linux_amd64.deb
-			/bin/rm /opt/s5cmd_*_linux_amd64.deb
+			"${WGET}" "$(${WGET} -q -O - https://api.github.com/repos/peak/s5cmd/releases/latest  | ${JQ} -r '.assets[] | select (.name | contains ("amd64"))'.browser_download_url)"
+			"${DPKG}" -i /opt/s5cmd_*_linux_amd64.deb
+			"${RM}" /opt/s5cmd_*_linux_amd64.deb
 			cd ${cwd}
 		fi
-		if ( [ "`${HOME}/utilities/config/CheckBuildStyle.sh 'DATASTORETOOL:s5cmd:source'`" = "1" ] )
+		if [ "$(${HOME}/utilities/config/CheckBuildStyle.sh 'DATASTORETOOL:s5cmd:source')" = "1" ]
 		then	
 			${HOME}/installation/InstallGo.sh ${BUILDOS}
 			cd /opt
-			GOBIN=`/usr/bin/pwd` /usr/bin/go install github.com/peak/s5cmd/v2@latest                 
-			/bin/mv /opt/s5cmd /usr/bin/s5cmd  
+			GOBIN=$("${PWD}") "${GO}" install github.com/peak/s5cmd/v2@latest                 
+			"${MV}" /opt/s5cmd "${S5CMD}"  
 			cd ${cwd}
 		fi
 	fi
-	if ( [ "${BUILDOS}" = "debian" ] )
+	if [ "${BUILDOS}" = "debian" ]
 	then
-		if ( [ "`${HOME}/utilities/config/CheckBuildStyle.sh 'DATASTORETOOL:s5cmd:binary'`" = "1" ] )
+		if [ "$(${HOME}/utilities/config/CheckBuildStyle.sh 'DATASTORETOOL:s5cmd:binary')" = "1" ]
 		then
 			cd /opt
-			/usr/bin/wget "`/usr/bin/wget -q -O - https://api.github.com/repos/peak/s5cmd/releases/latest  | /usr/bin/jq -r '.assets[] | select (.name | contains ("amd64"))'.browser_download_url`"
-			/usr/bin/dpkg -i /opt/s5cmd_*_linux_amd64.deb
-			/bin/rm /opt/s5cmd_*_linux_amd64.deb
+			"${WGET}" "$(${WGET} -q -O - https://api.github.com/repos/peak/s5cmd/releases/latest  | ${JQ} -r '.assets[] | select (.name | contains ("amd64"))'.browser_download_url)"
+			"${DPKG}" -i /opt/s5cmd_*_linux_amd64.deb
+			"${RM}" /opt/s5cmd_*_linux_amd64.deb
 			cd ${cwd}
 		fi
-		if ( [ "`${HOME}/utilities/config/CheckBuildStyle.sh 'DATASTORETOOL:s5cmd:source'`" = "1" ] )
+		if [ "$(${HOME}/utilities/config/CheckBuildStyle.sh 'DATASTORETOOL:s5cmd:source')" = "1" ]
 		then	
 			${HOME}/installation/InstallGo.sh ${BUILDOS}
 			cd /opt
-			GOBIN=`/usr/bin/pwd` /usr/bin/go install github.com/peak/s5cmd/v2@latest                 
-			/bin/mv /opt/s5cmd /usr/bin/s5cmd  
+			GOBIN=$("${PWD}") "${GO}" install github.com/peak/s5cmd/v2@latest                 
+			"${MV}" /opt/s5cmd "${S5CMD}"  
 			cd ${cwd}
 		fi				
 	fi
-	count="`/usr/bin/expr ${count} + 1`"
+	count="$((count + 1))"
 done
 
-if ( [ ! -x /usr/bin/s5cmd ] && [ "${count}" = "5" ] )
+if [ ! -x /usr/bin/s5cmd ] && [ "${count}" = "5" ]
 then
 	${HOME}/services/email/SendEmail.sh "INSTALLATION ERROR S5CMD" "I believe that s5cmd hasn't installed correctly, please investigate" "ERROR"
 else
-	/bin/touch ${HOME}/runtime/installedsoftware/InstallS5CMD.sh				
+	"${TOUCH}" ${HOME}/runtime/installedsoftware/InstallS5CMD.sh				
 fi

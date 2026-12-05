@@ -1,49 +1,63 @@
 #!/bin/sh
-###################################################################################################
-# Description: This is where we build out a new webserver machine in response to a scaling event
-# Author: Peter Winter
-# Date: 12/01/2017
-######################################################################################################
+#: Name:        BuildWebserver.sh
+#: Purpose:     This is where we build out a new webserver machine in response to a scaling event
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       BuildWebserver.sh [options]
+#:              BuildWebserver.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
-# the Free Software Fou.logion, either version 3 of the License, or
+# the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 # The Agile Deployment Toolkit is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#######################################################################################################
-#######################################################################################################
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
 set -x
 
 #This function is called whenever the script exits or completes to clean up the monitoring that we have set up
 cleanup() {             
-	if ( [ -f ${HOME}/runtime/AUTOSCALINGMONITOR:${1} ] )
+	if [ -f ${HOME}/runtime/AUTOSCALINGMONITOR:${1} ]
 	then
-		if ( [ "${2}" = "successfully" ] )
+		if [ "${2}" = "successfully" ]
 		then
-			/bin/echo "${0} `/bin/date`: Build no ${1} has been completed ${2}" >> ${HOME}/logs/${logdir}/MonitoringWebserverBuildLog.log
+			"${ECHO}" "${0} $(${DATE}): Build no ${1} has been completed ${2}" >> ${HOME}/logs/${logdir}/MonitoringWebserverBuildLog.log
 		else
-			/bin/echo "${0} `/bin/date`: Build no ${1} has been completed unsuccessfully - due to a raised trap condition" >> ${HOME}/logs/${logdir}/MonitoringWebserverBuildLog.log
+			"${ECHO}" "${0} $(${DATE}): Build no ${1} has been completed unsuccessfully - due to a raised trap condition" >> ${HOME}/logs/${logdir}/MonitoringWebserverBuildLog.log
 		fi
-		/bin/rm ${HOME}/runtime/AUTOSCALINGMONITOR:${1}
+		"${RM}" ${HOME}/runtime/AUTOSCALINGMONITOR:${1}
 	fi 
 }
 
 
 #If we are trying to build a webserver before the toolkit has been fully installed, we don't want to do anything, so exit
-if ( [ "`${HOME}/services/datastore/operations/ListFromDatastore.sh "config" "INSTALLED_SUCCESSFULLY"`" = "" ] )
+if [ "`${HOME}/services/datastore/operations/ListFromDatastore.sh "config" "INSTALLED_SUCCESSFULLY"`" = "" ]
 then
 	exit
 fi
 
 buildno="${1}" #This script is passed a buildno as a parameter meaning is this "build 1" or "build 2" or "build n" of a multi webserver build cycle
 trap "cleanup ${buildno}" TERM
-start=`/bin/date +%s`
+start=`"${DATE}" +%s`
 
 SIZE="`${HOME}/utilities/config/ExtractConfigValue.sh 'WSSERVERTYPE'`"
 REGION="`${HOME}/utilities/config/ExtractConfigValue.sh 'REGION'`"
@@ -58,27 +72,27 @@ OPTIONS=" -o ConnectTimeout=10 -o ConnectionAttempts=10 -o UserKnownHostsFile=/d
 BUILD_KEY="${HOME}/.ssh/id_${ALGORITHM}_AGILE_DEPLOYMENT_BUILD_KEY_${BUILD_IDENTIFIER}"
 
 
-SUDO=" DEBIAN_FRONTEND=noninteractive /bin/echo ${SERVER_USER_PASSWORD} | /usr/bin/sudo -S "
+SUDO=" DEBIAN_FRONTEND=noninteractive ${ECHO} ${SERVER_USER_PASSWORD} | ${SUDO} -S "
 
 #Setup the webserver name taking into account which autoscaler it belongs to embedded in its name if this is a multi autoscaler deployment
-rnd="`/bin/echo ${SERVER_USER} | /usr/bin/fold -w 4 | /usr/bin/head -n 1`"
-rnd="${rnd}-`/usr/bin/openssl rand -base64 32 | /usr/bin/tr -cd 'a-zA-Z0-9' | /usr/bin/cut -b 1-4`"
+rnd="`${ECHO} ${SERVER_USER} | ${FOLD} -w 4 | ${HEAD} -n 1`"
+rnd="${rnd}-`${OPENSSL} rand -base64 32 | ${TR} -cd 'a-zA-Z0-9' | "${CUT}" -b 1-4`"
 server_type="ws-${REGION}-${BUILD_IDENTIFIER}"
 autoscalerip="`${HOME}/utilities/processing/GetPublicIP.sh`"
 autoscaler_name="`${HOME}/services/server/GetServerName.sh ${autoscalerip}`"
-autoscaler_no="`/bin/echo ${autoscaler_name} | /usr/bin/awk -F'-' '{print $2}'`"
+autoscaler_no="`${ECHO} ${autoscaler_name} | ${AWK} -F'-' '{print $2}'`"
 webserver_name="ws-${REGION}-${BUILD_IDENTIFIER}-${autoscaler_no}-${rnd}"
 
-if ( [ ! -d ${HOME}/logs/build_webserver ] )
+if [ ! -d ${HOME}/logs/build_webserver ]
 then
-        /bin/mkdir -p ${HOME}/logs/build_webserver
+        "${MKDIR}" -p ${HOME}/logs/build_webserver
 fi
 
-log_file="webserver_out_`/bin/date | /bin/sed 's/ //g'`"
-err_file="webserver_err_`/bin/date | /bin/sed 's/ //g'`"
+log_file="webserver_out_`${DATE} | ${SED} 's/ //g'`"
+err_file="webserver_err_`${DATE} | ${SED} 's/ //g'`"
 
-/bin/echo "Log file is at: ${HOME}/logs/build_webserver/${log_file}"
-/bin/echo "Error file is at: ${HOME}/logs/build_webserver/${err_file}"
+"${ECHO}" "Log file is at: ${HOME}/logs/build_webserver/${log_file}"
+"${ECHO}" "Error file is at: ${HOME}/logs/build_webserver/${err_file}"
 
 exec 1>>${HOME}/logs/build_webserver/${log_file}
 exec 2>>${HOME}/logs/build_webserver/${err_file}
@@ -92,199 +106,196 @@ ${HOME}/services/server/ProvisionServer.sh "${SIZE}" "${webserver_name}"
 
 #Try a few times if something is unsuccessful, generally, it never should be
 count="0"
-while ( [ "$?" != "0" ] && [ "${count}" -lt "10" ] )
+while [ "$?" != "0" ] && [ "${count}" -lt "10" ]
 do
-	/bin/sleep 5
-	count="`/usr/bin/expr ${count} + 1`"
+	"${SLEEP}" 5
+	count="`${EXPR} ${count} + 1`"
 	${HOME}/services/server/ProvisionServer.sh "${SIZE}" "${webserver_name}"
 done
 
-if ( [ "${count}" = "10" ] )
+if [ "${count}" = "10" ]
 then
-	/bin/echo "${0} `/bin/date`: Failed to build webserver with name ${webserver_name} - this is most likely an issue with your provider (${CLOUDHOST}) check their status page" >> ${HOME}/logs/${logdir}/MonitoringWebserverBuildLog.log
-	/usr/bin/kill -TERM $$
+	"${ECHO}" "${0} `${DATE}`: Failed to build webserver with name ${webserver_name} - this is most likely an issue with your provider (${CLOUDHOST}) check their status page" >> ${HOME}/logs/${logdir}/MonitoringWebserverBuildLog.log
+	"${KILL}" -TERM $$
 fi
 
-/bin/echo "${0} `/bin/date`: Interrogating for webserver instance being available....if this goes on forever there is a problem"
+"${ECHO}" "${0} `${DATE}`: Interrogating for webserver instance being available....if this goes on forever there is a problem"
 
-while ( [ "`${HOME}/services/server/IsInstanceRunning.sh ${webserver_name}`" != "running" ] )
+while [ "`${HOME}/services/server/IsInstanceRunning.sh ${webserver_name}`" != "running" ]
 do
-	/bin/sleep 5
+	"${SLEEP}" 5
 done
 
 count="1"
 ip=""
 
-/bin/echo "${0} `/bin/date`: Attempting to get ip address of webserver ${webserver_name} " 
+"${ECHO}" "${0} `${DATE}`: Attempting to get ip address of webserver ${webserver_name} " 
 
 # There is a delay between the server being created and started and it "coming online". The way we can tell it is online is when
 # It returns an ip address, so try, several times to retrieve the ip address of the server
 # We are prepared to wait a total of 180 seconds for the machine to come online but it should generally be much quicker than that
-while ( ( [ "${ip}" = "" ] || [ "${ip}" = "0.0.0.0" ] ) && [ "${count}" -lt "10" ]  )
+while ( [ "${ip}" = "" ] || [ "${ip}" = "0.0.0.0" ] ) && [ "${count}" -lt "10" ]
 do
-	/bin/sleep 5
-	/bin/echo "${0} `/bin/date`: Attempting to get ip address of webserver ${webserver_name} " 
+	"${SLEEP}" 5
+	"${ECHO}" "${0} `${DATE}`: Attempting to get ip address of webserver ${webserver_name} " 
 	ip="`${HOME}/services/server/GetServerPublicIPAddresses.sh ${webserver_name}`"
 	private_ip="`${HOME}/services/server/GetServerPrivateIPAddresses.sh ${webserver_name}`"
-	count="`/usr/bin/expr ${count} + 1`"
+	count="`${EXPR} ${count} + 1`"
 done
 
-if ( [ "${ip}" = "" ] || [ "${private_ip}" = "" ] )
+if [ "${ip}" = "" ] || [ "${private_ip}" = "" ]
 then
 	#This should never happen, and I am not sure what to do about it if it does. If we don't have an ip address, how can
 	#we destroy the machine? I simply exit, therefore.
-	/bin/echo "${0} `/bin/date`: The webserver didn't come online, no ip address assigned or available, this could be an API availability issue" 
-	/usr/bin/kill -TERM $$
+	"${ECHO}" "${0} $(${DATE}): The webserver didn't come online, no ip address assigned or available, this could be an API availability issue" 
+	"${KILL}" -TERM $$
 else
 	${HOME}/services/datastore/operations/PutToDatastore.sh "config" "${ip}" "webserverpublicips/" "local" "no"
 	${HOME}/services/datastore/operations/PutToDatastore.sh "config" "${private_ip}" "webserverips/" "local" "no"
 
 	#We still need to worry that the build out of the machine might potentially stall for some unknown reason
-	if ( [ ! -f ${HOME}/runtime/POTENTIAL_STALLED_BUILD:${ip} ] )
+	if [ ! -f ${HOME}/runtime/POTENTIAL_STALLED_BUILD:${ip} ]
 	then
-		/bin/touch ${HOME}/runtime/POTENTIAL_STALLED_BUILD:${ip}
+		"${TOUCH}" ${HOME}/runtime/POTENTIAL_STALLED_BUILD:${ip}
 	fi 
 
-	/bin/echo "${0} `/bin/date`: The webserver has been assigned public ip address ${ip} and private ip address ${private_ip}" 
-	/bin/echo "${0} `/bin/date`: The webserver is now provisioned and I am about to start building it out and installing software"
+	"${ECHO}" "${0} $(${DATE}): The webserver has been assigned public ip address ${ip} and private ip address ${private_ip}" 
+	"${ECHO}" "${0} $(${DATE}): The webserver is now provisioned and I am about to start building it out and installing software"
 fi
 
 #We don't know how long the machine will take to configure and build but give it a good bit of time before we get impatient with it
 count="1"
-/bin/echo "${0} `/bin/date`: I am now going to attempt several times to see if the webserver ${server_instance_name} has completed its build process" 
-/bin/echo "${0} `/bin/date`: This will may take as many as 100 attempts depending on how long the webserver takes to build"
+"${ECHO}" "${0} `${DATE}`: I am now going to attempt several times to see if the webserver ${server_instance_name} has completed its build process" 
+"${ECHO}" "${0} `${DATE}`: This will may take as many as 100 attempts depending on how long the webserver takes to build"
 
-while ( [ "${count}" -lt "171" ] && [ "`/usr/bin/ssh -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${private_ip} "/usr/bin/test -f /home/${SERVER_USER}/runtime/WEBSERVER_READY && /bin/echo 'WEBSERVER_READY'"`" = "" ] )
+while [ "${count}" -lt "171" ] && [ "`${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${private_ip} "/usr/bin/test -f /home/${SERVER_USER}/runtime/WEBSERVER_READY && "${ECHO}" 'WEBSERVER_READY'"`" = "" ]
 do
-	/bin/sleep 5
-	/bin/echo "${0} `/bin/date`: Checking if I consider the webserver with ip address (${private_ip}) to have completed its build process this is attempt ${count}" 
-	count="`/usr/bin/expr ${count} + 1`"
+	"${SLEEP}" 5
+	"${ECHO}" "${0} `${DATE}`: Checking if I consider the webserver with ip address (${private_ip}) to have completed its build process this is attempt ${count}" 
+	count="`${EXPR} ${count} + 1`"
 done
 
-if ( [ "${count}" = "171" ] )
+if [ "${count}" = "171" ]
 then
-	/bin/echo "${0} `/bin/date`: A webserver has failed to build after being given a good go at succeeding" 
-	/bin/echo "${0} `/bin/date`: webserver with ip address: ${ip} is being destroyed" 
+	"${ECHO}" "${0} `${DATE}`: A webserver has failed to build after being given a good go at succeeding" 
+	"${ECHO}" "${0} `${DATE}`: webserver with ip address: ${ip} is being destroyed" 
 	${HOME}/services/server/TerminateServer.sh ${ip} ${CLOUDHOST}
-	/usr/bin/kill -TERM $$
+	"${KILL}" -TERM $$
 fi
 
 #If your application needs any updates to the native firewall then they will be applied here
 #${HOME}/services/cloudhost/security/firewall/UpdateNativeFirewall.sh
 
 #If the DBaaS firewall needs to be updated to allow the IP address of our new webserver, this will do it
-if ( [ "`${HOME}/utilities/config/ExtractConfigValue.sh 'DATABASEINSTALLATIONTYPE'`" = "DBaaS" ] )
+if [ "`${HOME}/utilities/config/ExtractConfigValue.sh 'DATABASEINSTALLATIONTYPE'`" = "DBaaS" ]
 then
 	${HOME}/services/dbaas/AdjustDBaaSFirewall.sh
 fi
 
 application_language_installed=""
 count1="1"
-while ( [ "${application_language_installed}" = "" ] && [ "${count1}" -lt "10" ] )
+while [ "${application_language_installed}" = "" ] && [ "${count1}" -lt "10" ]
 do
-	/bin/echo "${0} `/bin/date`: testing for application language installation on new webserver, this may take a few attempts this is attempt ${count}"
-	application_language_installed="`/usr/bin/ssh -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${private_ip} "/usr/bin/test -f /home/${SERVER_USER}/runtime/installedsoftware/InstallApplicationLanguage.sh && /bin/echo 'APPLICATION_LANGUAGE'"`"
-	/bin/sleep 5
-	count1="`/usr/bin/expr ${count1} + 1`"
+	"${ECHO}" "${0} `${DATE}`: testing for application language installation on new webserver, this may take a few attempts this is attempt ${count}"
+	application_language_installed="`${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${private_ip} "/usr/bin/test -f /home/${SERVER_USER}/runtime/installedsoftware/InstallApplicationLanguage.sh && "${ECHO}" 'APPLICATION_LANGUAGE'"`"
+	"${SLEEP}" 5
+	count1="`${EXPR} ${count1} + 1`"
 done
 
 application_configuration_installed=""
 count1="1"
-while ( [ "${application_configuration_installed}" = "" ] && [ "${count1}" -lt "10" ] )
+while [ "${application_configuration_installed}" = "" ] && [ "${count1}" -lt "10" ]
 do
-	/bin/echo "${0} `/bin/date`: testing for application configuration installation on new webserver, this is attempt ${count}"
-	/usr/bin/ssh -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${private_ip}  "${SUDO} /home/${SERVER_USER}/application/configuration/InitialiseApplicationConfiguration.sh"
-	application_configuration_installed="`/usr/bin/ssh -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${private_ip} "/usr/bin/test -f /home/${SERVER_USER}/runtime/INITIAL_CONFIG_SET && /bin/echo 'INITIAL_CONFIG_SET'"`"
-	/bin/sleep 5
-	count1="`/usr/bin/expr ${count1} + 1`"
+	"${ECHO}" "${0} `${DATE}`: testing for application configuration installation on new webserver, this is attempt ${count}"
+	"${SSH}" -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${private_ip}  "${SUDO} /home/${SERVER_USER}/application/configuration/InitialiseApplicationConfiguration.sh"
+	application_configuration_installed="`${SSH} -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${private_ip} "/usr/bin/test -f /home/${SERVER_USER}/runtime/INITIAL_CONFIG_SET && "${ECHO}" 'INITIAL_CONFIG_SET'"`"
+	"${SLEEP}" 5
+	count1="`${EXPR} ${count1} + 1`"
 done
 
-/usr/bin/ssh -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${private_ip}  "${SUDO} /home/${SERVER_USER}/utilities/security/EnforcePermissions.sh"
+"${SSH}" -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${private_ip}  "${SUDO} /home/${SERVER_USER}/utilities/security/EnforcePermissions.sh"
 
 
 #If we got through to here we simply want to check that the website is online using curl
 failedonlinecheck="1"
 count="1"
 headfile="`${HOME}/autoscaler/SelectHeadFile.sh`"
-/bin/echo "${0} `/bin/date`: Have set the headfile for curl command to be ${headfile}" 
-/bin/echo "${0} `/bin/date`: the full URL I am checking for is: https://${private_ip}:443/${headfile}"
-/bin/echo "${0} `/bin/date`: I expect this to take several attempts before the website is considered fully online"
+"${ECHO}" "${0} `${DATE}`: Have set the headfile for curl command to be ${headfile}" 
+"${ECHO}" "${0} `${DATE}`: the full URL I am checking for is: https://${private_ip}:443/${headfile}"
+"${ECHO}" "${0} `${DATE}`: I expect this to take several attempts before the website is considered fully online"
 
-while ( [ "${count}" -lt "171" ] && [ "${failedonlinecheck}" != "0" ] )
+while [ "${count}" -lt "171" ] && [ "${failedonlinecheck}" != "0" ]
 do
-	/bin/echo "${0} `/bin/date`: Peforming online checks using curl (attempt ${count}) for newly built webserver with ip address ${ip} and private ip address ${private_ip}" 
+	"${ECHO}" "${0} `${DATE}`: Peforming online checks using curl (attempt ${count}) for newly built webserver with ip address ${ip} and private ip address ${private_ip}" 
 
-	if ( [ "${failedonlinecheck}" = "1" ] )
+	if [ "${failedonlinecheck}" = "1" ]
 	then
-		if ( [ "`/usr/bin/curl -s -I --max-time 60 --insecure https://${private_ip}:443/${headfile} | /bin/grep -E 'HTTP.*200|HTTP.*301|HTTP.*302|HTTP.*303|200 OK|302 Found|301 Moved Permanently'`" = "" ] )
+		if [ "`${CURL} -s -I --max-time 60 --insecure https://${private_ip}:443/${headfile} | ${GREP} -E 'HTTP.*200|HTTP.*301|HTTP.*302|HTTP.*303|200 OK|302 Found|301 Moved Permanently'`" = "" ]
 		then
-			/bin/echo "${0} `/bin/date`: Expecting ${private_ip} to be online, but can't reach it with curl yet....restarting webserver"
-			/usr/bin/ssh -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${private_ip}  "${SUDO} /home/${SERVER_USER}/services/webserver/RestartWebserver.sh"
-			/bin/sleep 5
-			count="`/usr/bin/expr ${count} + 1`"
+			"${ECHO}" "${0} `${DATE}`: Expecting ${private_ip} to be online, but can't reach it with curl yet....restarting webserver"
+			"${SSH}" -q -p ${SSH_PORT} -i ${BUILD_KEY} ${OPTIONS} ${SERVER_USER}@${private_ip}  "${SUDO} /home/${SERVER_USER}/services/webserver/RestartWebserver.sh"
+			"${SLEEP}" 5
+			count="$((count + 1))"
 		else
-			/bin/echo "${0} `/bin/date`: a new webserver with ip address:${ip} is online that's wicked..." 
+			"${ECHO}" "${0} $(${DATE}): a new webserver with ip address:${ip} is online that's wicked..." 
 			failedonlinecheck="0"
 		fi
 	fi
 done
 
-if ( [ "${count}" != "171" ] && [ "${failedonlinecheck}" = "0" ] )
+if [ "${count}" != "171" ] && [ "${failedonlinecheck}" = "0" ]
 then
 	count="0"
-	while  ( [ "${count}" -lt "12" ] && [ "`${HOME}/autoscaler/DoubleCheckConfig.sh ${private_ip}`" = "not ok" ] )
+	while [ "${count}" -lt "12" ] && [ "`${HOME}/autoscaler/DoubleCheckConfig.sh ${private_ip}`" = "not ok" ]
 	do
-		/bin/sleep 10
-		count="`/usr/bin/expr ${count} + 1`"
+		"${SLEEP}" 10
+		count="`${EXPR} ${count} + 1`"
 	done
-	if ( [ "${count}" = "12" ] )
+	if [ "${count}" = "12" ]
 	then
 		failedonlinecheck="1"
 	fi
 fi
 
-if ( [ "${failedonlinecheck}" = "0" ] )
+if [ "${failedonlinecheck}" = "0" ]
 then
-	if ( [ "${NO_REVERSE_PROXIES}" = "0" ] )
+	if [ "${NO_REVERSE_PROXIES}" = "0" ]
 	then
 		${HOME}/autoscaler/AddIPToDNS.sh ${ip}
 	fi
-elif ( [ "${failedonlinecheck}" = "1" ] )
+elif [ "${failedonlinecheck}" = "1" ]
 then
-	/bin/echo "${0} `/bin/date`: webserver with ip address: ${ip} failed its online check" 
-	/bin/echo "${0} `/bin/date`: webserver with ip address: ${ip} is being destroyed" 
+	"${ECHO}" "${0} `${DATE}`: webserver with ip address: ${ip} failed its online check" 
+	"${ECHO}" "${0} `${DATE}`: webserver with ip address: ${ip} is being destroyed" 
 	${HOME}/services/server/TerminateServer.sh ${ip} ${CLOUDHOST}
 fi
 
 #If we are here then we haven't stalled so we can clean that up also if we need to
-/bin/echo "${0} `/bin/date`: This build hasn't stalled, so, removing file ${HOME}/runtime/POTENTIAL_STALLED_BUILD:${ip}" 
-if ( [ -f ${HOME}/runtime/POTENTIAL_STALLED_BUILD:${ip} ] )
+"${ECHO}" "${0} $(${DATE}): This build hasn't stalled, so, removing file ${HOME}/runtime/POTENTIAL_STALLED_BUILD:${ip}" 
+if [ -f ${HOME}/runtime/POTENTIAL_STALLED_BUILD:${ip} ]
 then
-	/bin/rm ${HOME}/runtime/POTENTIAL_STALLED_BUILD:${ip}
+	"${RM}" ${HOME}/runtime/POTENTIAL_STALLED_BUILD:${ip}
 fi 
 
-if ( [ ! -d ${HOME}/runtime/scaling/active_scaled_webservers/public_ips ] )
+if [ ! -d ${HOME}/runtime/scaling/active_scaled_webservers/public_ips ]
 then
-	/bin/mkdir -p  ${HOME}/runtime/scaling/active_scaled_webservers/public_ips
+	"${MKDIR}" -p  ${HOME}/runtime/scaling/active_scaled_webservers/public_ips
 fi
 
-/bin/touch ${HOME}/runtime/scaling/active_scaled_webservers/public_ips/${ip}
+"${TOUCH}" ${HOME}/runtime/scaling/active_scaled_webservers/public_ips/${ip}
 
-if ( [ ! -d  ${HOME}/runtime/scaling/active_scaled_webservers/private_ips ] )
+if [ ! -d  ${HOME}/runtime/scaling/active_scaled_webservers/private_ips ]
 then
-	/bin/mkdir -p ${HOME}/runtime/scaling/active_scaled_webservers/private_ips
+	"${MKDIR}" -p ${HOME}/runtime/scaling/active_scaled_webservers/private_ips
 fi
 
-/bin/touch ${HOME}/runtime/scaling/active_scaled_webservers/private_ips/${private_ip}
+"${TOUCH}" ${HOME}/runtime/scaling/active_scaled_webservers/private_ips/${private_ip}
 
 #Output how long the build took
-end=`/bin/date +%s`
-runtime="`/usr/bin/expr ${end} - ${start}`"
-/bin/echo "${0} This script took `/bin/date -u -d @${runtime} +\"%T\"` to complete and completed at time: `/usr/bin/date`" 
+end=$("${DATE}" +%s)
+runtime="$((end - start))"
+"${ECHO}" "${0} This script took $(${DATE} -u -d @${runtime} +\"%T\") to complete and completed at time: $(${DATE})" 
 
 trap "cleanup ${buildno} successfully" TERM
 
-/usr/bin/kill -TERM $$
-
-
-
+"${KILL}" -TERM $$

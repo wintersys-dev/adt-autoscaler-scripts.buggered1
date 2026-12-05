@@ -1,28 +1,40 @@
 #!/bin/sh
-###################################################################################################
-# Description: This will probe remote proxy machines and let us know if they are up or down
-# Author: Peter Winter
-# Date: 12/01/2017
-######################################################################################################
+#: Name:        DeadOrAliveReverseProxies.sh
+#: Purpose:     This will probe remote proxy machines and let us know if they are up or down
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       DeadOrAliveReverseProxies.sh [options]
+#:              DeadOrAliveReverseProxies.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
-# the Free Software Fou.logion, either version 3 of the License, or
+# the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 # The Agile Deployment Toolkit is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#######################################################################################################
-#######################################################################################################
-#set -x
-
-if ( [ ! -d ${HOME}/logs/dead_or_alive_reverse_proxy ] )
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /bin/mkdir -p ${HOME}/logs/dead_or_alive_reverse_proxy  
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
+if [ ! -d ${HOME}/logs/dead_or_alive_reverse_proxy ]
+then
+        "${MKDIR}" -p ${HOME}/logs/dead_or_alive_reverse_proxy  
 fi
 
 log_file="dead_or_alive_out"
@@ -37,57 +49,56 @@ probe_by_curl()
 {
         probecount="0"
         status="down"
-        file="`${HOME}/autoscaler/SelectHeadFile.sh`"
-        while ( [ "${probecount}" -le "3" ] && [ "${status}" = "down" ] )
+        file="$(${HOME}/autoscaler/SelectHeadFile.sh)"
+        while [ "${probecount}" -le "3" ] && [ "${status}" = "down" ]
         do
-                if ( [ "`/usr/bin/curl -s -m 20 --insecure -I "https://${ip}:443/${file}" 2>&1 | /bin/grep "HTTP" | /bin/grep -E "200|301|302|303|authenticate: Basic realm"`" != "" ] ) 
+                if [ "$(${CURL} -s -m 20 --insecure -I "https://${ip}:443/${file}" 2>&1 | ${GREP} "HTTP" | ${GREP} -E "200|301|302|303|authenticate: Basic realm")" != "" ]
                 then
                         status="up"
                 else
                         status="down"
-                        /bin/sleep 10
+                        "${SLEEP}" 10
                 fi
-                probecount="`/usr/bin/expr ${probecount} + 1`"
+                probecount="$((probecount + 1))"
         done
         
-        ip="`${HOME}/services/server/GetServerPublicIPAddressByPrivateIPAddress.sh ${ip}`"
-        if ( [ "${status}" = "down" ] )
+        ip="$(${HOME}/services/server/GetServerPublicIPAddressByPrivateIPAddress.sh ${ip})"
+        if [ "${status}" = "down" ]
         then
-                /bin/echo "${0} `/bin/date`: ReverseProxy ${ip} was found to be offline because it couldn't be contacted using curl" 
+                "${ECHO}" "${0} $(${DATE}): ReverseProxy ${ip} was found to be offline because it couldn't be contacted using curl" 
                 ${HOME}/autoscaler/RemoveIPFromDNS.sh ${ip}     
                 ${HOME}/services/email/SendEmail.sh "IP ADDRESS REMOVED FROM DNS" "IP address of remote proxy IP address (${ip}) removed from DNS system due to an error" "ERROR"
         else
-                ips="`${HOME}/autoscaler/GetDNSIPs.sh`"
-                if ( [ "`/bin/echo ${ips} | /bin/grep ${ip}`" = "" ] )
+                ips="$(${HOME}/autoscaler/GetDNSIPs.sh)"
+                if [ "$(${ECHO} ${ips} | ${GREP} ${ip})" = "" ]
                 then
                         ${HOME}/autoscaler/AddIPToDNS.sh ${ip}
                 fi
         fi
 }
 
-CLOUDHOST="`${HOME}/utilities/config/ExtractConfigValue.sh 'CLOUDHOST'`"
-BUILD_IDENTIFIER="`${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDIDENTIFIER'`"
-REGION="`${HOME}/utilities/config/ExtractConfigValue.sh 'REGION'`"
-AUTHENTICATOR_TYPE="`${HOME}/utilities/config/ExtractConfigValue.sh 'AUTHENTICATORTYPE'`"
+CLOUDHOST="$(${HOME}/utilities/config/ExtractConfigValue.sh 'CLOUDHOST')"
+BUILD_IDENTIFIER="$(${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDIDENTIFIER')"
+REGION="$(${HOME}/utilities/config/ExtractConfigValue.sh 'REGION')"
+AUTHENTICATOR_TYPE="$(${HOME}/utilities/config/ExtractConfigValue.sh 'AUTHENTICATORTYPE')"
 
-if ( [ "${AUTHENTICATOR_TYPE}" != "wire-guard" ] )
+if [ "${AUTHENTICATOR_TYPE}" != "wire-guard" ]
 then
-        dns_ips="`${HOME}/autoscaler/GetDNSIPs.sh`"
-        public_ips="`${HOME}/services/server/GetServerPublicIPAddresses.sh "rp-${REGION}-${BUILD_IDENTIFIER}"`"
+        dns_ips="$(${HOME}/autoscaler/GetDNSIPs.sh)"
+        public_ips="$(${HOME}/services/server/GetServerPublicIPAddresses.sh "rp-${REGION}-${BUILD_IDENTIFIER}")"
 
         for ip in ${dns_ips}
         do
-                if ( [ "`/bin/echo ${public_ips} | /bin/grep ${ip}`" = "" ] )
+                if [ "$(${ECHO} ${public_ips} | ${GREP} ${ip})" = "" ]
                 then
                        ${HOME}/autoscaler/RemoveIPFromDNS.sh ${ip}     
                 fi
         done
 
-        ips="`${HOME}/services/server/GetServerPublicIPAddressByPrivateIPAddress.sh "rp-${REGION}-${BUILD_IDENTIFIER}"`"
+        ips="$(${HOME}/services/server/GetServerPublicIPAddressByPrivateIPAddress.sh "rp-${REGION}-${BUILD_IDENTIFIER}")"
 
         for ip in ${ips}
         do
                 probe_by_curl
         done
 fi
-

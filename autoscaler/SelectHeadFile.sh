@@ -1,14 +1,15 @@
 #!/bin/sh
-################################################################################
-#Description: This scripts allows us to set the point of access to an application
-# so that we can test whether it is online using curl. It isn't guaranteed that
-# every application's point of access will be index.php and that is why we need this
-# so we can customise our "head file" on an application by application basis
-#Author: Peter Winter
-#Date: 12/01/2024
-#################################################################################
+#: Name:        SelectHeadFile.sh
+#: Purpose:     This scripts allows us to set the point of access to an application
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       SelectHeadFile.sh [options]
+#:              SelectHeadFile.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -18,33 +19,41 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-###############################################################################
-###############################################################################
-#set -x
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-if ( [ "`${HOME}/utilities/config/CheckConfigValue.sh APPLICATIONLANGUAGE:HTML`" = "1" ] )
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
+if [ "$(${HOME}/utilities/config/CheckConfigValue.sh APPLICATIONLANGUAGE:HTML)" = "1" ]
 then
 	headfile="index.html"
-elif ( [ "`${HOME}/utilities/config/CheckConfigValue.sh APPLICATIONLANGUAGE:PHP`" = "1" ] )
+elif [ "$(${HOME}/utilities/config/CheckConfigValue.sh APPLICATIONLANGUAGE:PHP)" = "1" ]
 then
 	headfile="index.php"
-	if ( [ "`${HOME}/utilities/config/CheckConfigValue.sh APPLICATION:joomla`" = "1" ] )
+	if [ "$(${HOME}/utilities/config/CheckConfigValue.sh APPLICATION:joomla)" = "1" ]
 	then
 		headfile="index.php"
 	fi
-	if ( [ "`${HOME}/utilities/config/CheckConfigValue.sh APPLICATION:wordpress`" = "1" ] )
+	if [ "$(${HOME}/utilities/config/CheckConfigValue.sh APPLICATION:wordpress)" = "1" ]
 	then
 		headfile="index.php"
 	fi
-	if ( [ "`${HOME}/utilities/config/CheckConfigValue.sh APPLICATION:drupal`" = "1" ] )
+	if [ "$(${HOME}/utilities/config/CheckConfigValue.sh APPLICATION:drupal)" = "1" ]
 	then
 		headfile="index.php"
 	fi
-	if ( [ "`${HOME}/utilities/config/CheckConfigValue.sh APPLICATION:moodle`" = "1" ] )
+	if [ "$(${HOME}/utilities/config/CheckConfigValue.sh APPLICATION:moodle)" = "1" ]
 	then
 		headfile="index.php"
 	fi
 fi
 
-/bin/echo "${headfile}"
+"${ECHO}" "${headfile}"

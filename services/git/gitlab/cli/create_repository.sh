@@ -2,28 +2,24 @@
 #: Name:        create_repository.sh
 #: Purpose:     Redirects project creation requests to the GitLab API worker.
 #: Author:      Peter Winter
-#: Date:        18/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       create_repository.sh <repository_username> <repository_name>
 #:              create_repository.sh [-h|--help]
-#:
-#: Parameters:
-#:   $1         [Required] The GitLab username or group path (repository owner).
-#:   $2         [Required] The name/slug of the project to create.
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/services/git/gitlab/api/create_repository.sh
-#:   - External binaries: cat, cut, echo, grep
-#:
-#: Exit Codes:
-#:   0          Request delegated and project created cleanly via API
-#:   1          Missing arguments, layout faults, or missing/non-executable API script
-#:   *          Bubbled exit code from ${HOME}/services/git/gitlab/api/create_repository.sh
+#:              Parameters:
+#:              $1         [Required] The GitLab username or group path (repository owner).
+#:              $2         [Required] The name/slug of the project to create.
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/services/git/gitlab/api/create_repository.sh
+#:              - External binaries: cat, cut, echo, grep
+#:              Exit Codes:
+#:              0          Request delegated and project created cleanly via API
+#:              1          Missing arguments, layout faults, or missing/non-executable API script
+#:              *          Bubbled exit code from ${HOME}/services/git/gitlab/api/create_repository.sh
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -38,27 +34,27 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-
 set -e
 
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
+        "${GREP}" '^#:' "$0" | "${CUT}" -c 4-
         exit 0
 fi
 
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 else
-        /bin/echo "Application root configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application root configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 if [ -z "${1}" ] || [ -z "${2}" ]
 then
-        /bin/echo "Error: Repository owner and repository name arguments are required." >&2
-        /bin/echo "Usage: $0 <repository_username> <repository_name>" >&2
+        "${ECHO}" "Error: Repository owner and repository name arguments are required." >&2
+        "${ECHO}" "Usage: $0 <repository_username> <repository_name>" >&2
         exit 1
 fi
 
@@ -66,7 +62,7 @@ api_script="${HOME}/services/git/gitlab/api/create_repository.sh"
 
 if [ ! -x "${api_script}" ]
 then
-        /bin/echo "Error: Target API script not found or not executable at ${api_script}" >&2
+        "${ECHO}" "Error: Target API script not found or not executable at ${api_script}" >&2
         exit 1
 fi
 

@@ -1,11 +1,15 @@
 #!/bin/sh
-###################################################################################
-# Description: This  will perform a software update and upgrade
-# Date: 18/11/2016
-# Author : Peter Winter
+#: Name:        UpdateAndUpgrade.sh
+#: Purpose:     This  will perform a software update and upgrade
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       UpdateAndUpgrade.sh [options]
+#:              UpdateAndUpgrade.sh [-h|--help]
 ###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,12 +19,16 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-####################################################################################
-#set -x
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-HOME="`/bin/cat /home/homedir.dat`"
+HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 
 ${HOME}/installation/Update.sh ${1}
 ${HOME}/installation/Upgrade.sh ${1}

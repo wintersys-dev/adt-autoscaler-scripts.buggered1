@@ -1,12 +1,15 @@
 #!/bin/sh
-################################################################################
-#Description: This script will remove the IP address passed as a parameter from
-#the IP addresses registered with the DNS provider
-#Author: Peter Winter
-#Date: 12/01/2017
-#################################################################################
+#: Name:        RemoveIPFromDNS.sh
+#: Purpose:     This script will remove the IP address passed as a parameter from
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       RemoveIPFromDNS.sh [options]
+#:              RemoveIPFromDNS.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -16,14 +19,22 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-###############################################################################
-###############################################################################
-#set -x
-
-if ( [ ! -d ${HOME}/logs/remove_ip_from_dns ] )
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /bin/mkdir -p ${HOME}/logs/remove_ip_from_dns 
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
+if [ ! -d ${HOME}/logs/remove_ip_from_dns ]
+then
+        "${MKDIR}" -p ${HOME}/logs/remove_ip_from_dns 
 fi
 
 log_file="removed_ip_out"
@@ -34,25 +45,25 @@ exec 2>>${HOME}/logs/remove_ip_from_dns/${err_file}
 
 #If the toolkit hasn't fully installed, we don't do anything
 
-if ( [ "`${HOME}/services/datastore/config/wrapper/ListFromDatastore.sh "config" "INSTALLED_SUCCESSFULLY"`" = "" ] )
+if [ "$(${HOME}/services/datastore/config/wrapper/ListFromDatastore.sh "config" "INSTALLED_SUCCESSFULLY")" = "" ]
 then
 	exit
 fi
 
-WEBSITE_URL="`${HOME}/utilities/config/ExtractConfigValue.sh 'WEBSITEURL'`"
-DNS_CHOICE="`${HOME}/utilities/config/ExtractConfigValue.sh 'DNSCHOICE'`"
-DNS_SECURITY_KEY="`${HOME}/utilities/config/ExtractConfigValues.sh 'DNSSECURITYKEY' stripped | /bin/sed 's/ /:/g'`"
-DNS_USERNAME="`${HOME}/utilities/config/ExtractConfigValue.sh 'DNSUSERNAME'`"
-CLOUDHOST="`${HOME}/utilities/config/ExtractConfigValue.sh 'CLOUDHOST'`"
+WEBSITE_URL="$(${HOME}/utilities/config/ExtractConfigValue.sh 'WEBSITEURL')"
+DNS_CHOICE="$(${HOME}/utilities/config/ExtractConfigValue.sh 'DNSCHOICE')"
+DNS_SECURITY_KEY="$(${HOME}/utilities/config/ExtractConfigValues.sh 'DNSSECURITYKEY' stripped | "${SED}" 's/ /:/g')"
+DNS_USERNAME="$(${HOME}/utilities/config/ExtractConfigValue.sh 'DNSUSERNAME')"
+CLOUDHOST="$(${HOME}/utilities/config/ExtractConfigValue.sh 'CLOUDHOST')"
 
 ip="${1}"
 
 #remove the ip address which has been passed as a parameter from the DNS provider
-#zonename="`/bin/echo ${WEBSITE_URL} | /usr/bin/awk -F'.' '{$1=""}1' | /bin/sed 's/^ //g' | /bin/sed 's/ /./g'`"
-#zoneid="`${HOME}/services/dns/GetZoneID.sh "${zonename}" "${DNS_USERNAME}" "${DNS_SECURITY_KEY}" "${DNS_CHOICE}"`"
-recordid="`${HOME}/services/dns/GetRecordID.sh "${WEBSITE_URL}" "${ip}"`"
+#zonename="$(/bin/echo ${WEBSITE_URL} | /usr/bin/awk -F'.' '{$1=""}1' | /bin/sed 's/^ //g' | /bin/sed 's/ /./g')"
+#zoneid="$(${HOME}/services/dns/GetZoneID.sh "${zonename}" "${DNS_USERNAME}" "${DNS_SECURITY_KEY}" "${DNS_CHOICE}")"
+recordid="$(${HOME}/services/dns/GetRecordID.sh "${WEBSITE_URL}" "${ip}")"
 
-if ( [ "${recordid}" != "" ] )
+if [ "${recordid}" != "" ]
 then
 	${HOME}/services/dns/DeleteRecord.sh "${recordid}" "${WEBSITE_URL}"
 fi

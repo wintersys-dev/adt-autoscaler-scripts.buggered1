@@ -1,20 +1,15 @@
 #!/bin/sh
-#####################################################################################
-# Author: Peter Winter
-# Date :  9/4/2016
-# Description: This script is the controller of our filesystems syncing process.
-# There's three core phases
-# 1. If historical filesystem updates from other machines need to be applied they are applied
-# this will be the case for newly provisioned machines and machines that have been rebooted
-# (and possibly missed updates whilst offline)
-# 2. Any changes to the current server's filesystems are pushed out to the datastore so that
-# other webservers can use those changes to update themselves to be up to date with us.
-# 3. Any changes to other servers in our webserver fleet are obtained from the datastore
-# and we apply to ourselves to keep ourselves up to date with them
-# 4. Housekeeping - clean up any expired achives and so on. 
-#####################################################################################
+#: Name:        FileSystemsSyncingController.sh
+#: Purpose:     This script is the controller of our filesystems syncing process.
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       FileSystemsSyncingController.sh [options]
+#:              FileSystemsSyncingController.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -24,130 +19,138 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-####################################################################################
-#set -x
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
 
 execution_order="${1}"
 target_directory="${2}"
 bucket_type="${3}"
 
-WEBSITE_URL="`${HOME}/utilities/config/ExtractConfigValue.sh 'WEBSITEURL'`"
+WEBSITE_URL="$(${HOME}/utilities/config/ExtractConfigValue.sh 'WEBSITEURL')"
 
-if ( [ "`${HOME}/services/datastore/config/wrapper/ListFromDatastore.sh "config" "INSTALLED_SUCCESSFULLY"`" = "" ] )
+if [ "$(${HOME}/services/datastore/config/wrapper/ListFromDatastore.sh "config" "INSTALLED_SUCCESSFULLY")" = "" ]
 then
         exit
 fi
 
 historical="0"
-if ( [ "`/bin/ls ${HOME}/runtime/filesystem_sync/PREVIOUSEXECUTIONTIME:*`" = "" ] )
+if [ "$(${LS} ${HOME}/runtime/filesystem_sync/PREVIOUSEXECUTIONTIME:*)" = "" ]
 then
         #We want to process historically if this is our first time (for example we are a brand new webserver booting up after a scaling event)
         historical="1"
 else
         #if a webserver is offline for a while it might miss some updates so process historically
-        previous="`/bin/ls ${HOME}/runtime/filesystem_sync/PREVIOUSEXECUTIONTIME:* | /usr/bin/awk -F':' '{print $NF}'`"
-        current="`/usr/bin/date +%s`"
-        time_since_last_run="`/usr/bin/expr ${current} - ${previous}`"
+        previous="$(${LS} ${HOME}/runtime/filesystem_sync/PREVIOUSEXECUTIONTIME:* | ${AWK} -F':' '{print $NF}')"
+        current="$(${DATE} +%s)"
+        time_since_last_run="$((current - previous))"
 
-        if ( [ "${time_since_last_run}" -gt "60" ] )
+        if [ "${time_since_last_run}" -gt "60" ]
         then
                 historical="1"
         fi
-        /bin/rm ${HOME}/runtime/filesystem_sync/PREVIOUSEXECUTIONTIME:*
+        "${RM}" ${HOME}/runtime/filesystem_sync/PREVIOUSEXECUTIONTIME:*
 fi
 
-/bin/touch ${HOME}/runtime/filesystem_sync/PREVIOUSEXECUTIONTIME:`/usr/bin/date +%s`
+"${TOUCH}" ${HOME}/runtime/filesystem_sync/PREVIOUSEXECUTIONTIME:$("${DATE}" +%s)
 
 #If a process has been running for a long time we don't want it blocking us
-pids="`/bin/ps -A -o pid,cmd | /bin/grep "/filesystems-sync/"  | /bin/grep "${bucket_type}" | /bin/grep -v grep | /usr/bin/awk '{print $1}'`"
+pids="`${PS} -A -o pid,cmd | ${GREP} "/filesystems-sync/"  | ${GREP} "${bucket_type}" | ${GREP} -v grep | ${AWK} '{print $1}'`"
 for pid in ${pids}
 do
-        minutes="`/bin/ps -o etime -p ${pid} | /usr/bin/tail -n +2 | /usr/bin/awk -F':' '{print $1}'`"
-        if ( [ "${minutes}" != "" ] )
+        minutes="`${PS} -o etime -p ${pid} | ${TAIL} -n +2 | ${AWK} -F':' '{print $1}'`"
+        if [ "${minutes}" != "" ]
         then
-                if ( [ ${minutes} -gt 5 ] )
+                if [ ${minutes} -gt 5 ]
                 then
-                        /usr/bin/kill -TERM ${pid}
+                        "${KILL}" -TERM ${pid}
                 fi
         fi
 done
 
-if ( [ "`/bin/ls ${HOME}/runtime/filesystem_sync/DISABLE_EXECUTION-${bucket_type}:${execution_order} 2>/dev/null`" != "" ] )
+if [ "`${LS} ${HOME}/runtime/filesystem_sync/DISABLE_EXECUTION-${bucket_type}:${execution_order} 2>/dev/null`" != "" ]
 then
-        /usr/bin/find  ${HOME}/runtime/filesystem_sync/DISABLE_EXECUTION-${bucket_type}:${execution_order} -type f -mmin +5 -delete
+        "${FIND}"  ${HOME}/runtime/filesystem_sync/DISABLE_EXECUTION-${bucket_type}:${execution_order} -type f -mmin +5 -delete
 fi
 
-if ( [ "`/bin/ls ${HOME}/runtime/filesystem_sync/DISABLE_EXECUTION-${bucket_type}:* 2>/dev/null`" != "" ] )
+if [ "`${LS} ${HOME}/runtime/filesystem_sync/DISABLE_EXECUTION-${bucket_type}:* 2>/dev/null`" != "" ]
 then
         exit
 else
-        /bin/touch ${HOME}/runtime/filesystem_sync/DISABLE_EXECUTION-${bucket_type}:${execution_order}
+        "${TOUCH}" ${HOME}/runtime/filesystem_sync/DISABLE_EXECUTION-${bucket_type}:${execution_order}
 fi
 
-if ( [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/outgoing/additions ] )
+if [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/outgoing/additions ]
 then
-        /bin/mkdir -p ${HOME}/runtime/filesystem_sync/${bucket_type}/outgoing/additions
+        "${MKDIR}" -p ${HOME}/runtime/filesystem_sync/${bucket_type}/outgoing/additions
 fi
 
-if ( [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/outgoing/deletions ] )
+if [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/outgoing/deletions ]
 then
-        /bin/mkdir -p ${HOME}/runtime/filesystem_sync/${bucket_type}/outgoing/deletions
+        "${MKDIR}" -p ${HOME}/runtime/filesystem_sync/${bucket_type}/outgoing/deletions
 fi
 
-if ( [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming/additions ] )
+if [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming/additions ]
 then
-        /bin/mkdir -p ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming/additions
+        "${MKDIR}" -p ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming/additions
 fi
 
-if ( [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming/deletions ] )
+if [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming/deletions ]
 then
-        /bin/mkdir -p ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming/deletions
+        "${MKDIR}" -p ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming/deletions
 fi
 
-if ( [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming//additions/processed ] )
+if [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming//additions/processed ]
 then
-        /bin/mkdir -p ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming/additions/processed
+        "${MKDIR}" -p ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming/additions/processed
 fi
 
-if ( [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming/deletions/processed ] )
+if [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming/deletions/processed ]
 then
-        /bin/mkdir -p ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming/deletions/processed
+        "${MKDIR}" -p ${HOME}/runtime/filesystem_sync/${bucket_type}/incoming/deletions/processed
 fi
 
-if ( [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/processed ] )
+if [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/processed ]
 then
-        /bin/mkdir -p ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/processed
+        "${MKDIR}" -p ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/processed
 fi
 
-if ( [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/processed ] )
+if [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/processed ]
 then
-        /bin/mkdir -p ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/processed
+        "${MKDIR}" -p ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/processed
 fi
 
-if ( [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/processed ] )
+if [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/processed ]
 then
-        /bin/mkdir -p ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/processed
+        "${MKDIR}" -p ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/additions/processed
 fi
 
-if ( [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/processed ] )
+if [ ! -d ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/processed ]
 then
-        /bin/mkdir -p ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/processed
+        "${MKDIR}" -p ${HOME}/runtime/filesystem_sync/${bucket_type}/historical/incoming/deletions/processed
 fi
 
-if ( [ ! -d ${HOME}/runtime/filesystem_sync/audit ] )
+if [ ! -d ${HOME}/runtime/filesystem_sync/audit ]
 then
-        /bin/mkdir -p ${HOME}/runtime/filesystem_sync/audit
+        "${MKDIR}" -p ${HOME}/runtime/filesystem_sync/audit
 fi
 
-if ( [ "${historical}" = "1" ] )
+if [ "${historical}" = "1" ]
 then
  #       sync_bucket="`/bin/echo ${WEBSITE_URL} | /bin/sed 's/\./-/g'`-sync-tunnel`/bin/echo ${target_directory} | /bin/sed 's:/:-:g'`"
-        ${HOME}/services/datastore/operations/MountDatastore.sh "${bucket_type}" "distributed" "`/bin/echo ${target_directory} | /bin/sed 's:/:-:g'`"
-        if ( [ "`/usr/bin/hostname | /bin/grep 'init-1$'`" != "" ] )
+        ${HOME}/services/datastore/operations/MountDatastore.sh "${bucket_type}" "distributed" "`${ECHO} ${target_directory} | ${SED} 's:/:-:g'`"
+        if [ "`${HOSTNAME} | ${GREP} 'init-1$'`" != "" ]
         then
-                ${HOME}/services/datastore/operations/DeleteFromDatastore.sh "${bucket_type}" "delete-all" "distributed" "`/bin/echo ${target_directory} | /bin/sed 's:/:-:g'`"
+                ${HOME}/services/datastore/operations/DeleteFromDatastore.sh "${bucket_type}" "delete-all" "distributed" "`${ECHO} ${target_directory} | ${SED} 's:/:-:g'`"
         fi
         ${HOME}/services/datastore/filesystems-sync/heavyweight/ProcessIncomingHistoricalFilesystemUpdates.sh "${target_directory}" "${bucket_type}"
 else
@@ -159,7 +162,7 @@ fi
 ${HOME}/services/datastore/filesystems-sync/heavyweight/HousekeepAdditionsSyncing.sh "${target_directory}" "${bucket_type}"
 ${HOME}/services/datastore/filesystems-sync/heavyweight/HousekeepDeletionsSyncing.sh "${target_directory}" "${bucket_type}"
 
-if ( [ -f ${HOME}/runtime/filesystem_sync/DISABLE_EXECUTION-${bucket_type}:${execution_order} ] )
+if [ -f ${HOME}/runtime/filesystem_sync/DISABLE_EXECUTION-${bucket_type}:${execution_order} ]
 then
-        /bin/rm ${HOME}/runtime/filesystem_sync/DISABLE_EXECUTION-${bucket_type}:${execution_order}
+        "${RM}" ${HOME}/runtime/filesystem_sync/DISABLE_EXECUTION-${bucket_type}:${execution_order}
 fi

@@ -2,32 +2,28 @@
 #: Name:        AdjustDBaaSFirewall.sh
 #: Purpose:     Tightens the DBaaS managed database firewall allow list to active fleet and multi-region IPs.
 #: Author:      Peter Winter
-#: Date:        26/11/2026
-#: Version:     2.0
+#: Date:        16/12/2026
+#: Version:     1.0
 #:
 #: Usage:       AdjustDBaaSFirewall.sh [ip_to_delete]
 #:              AdjustDBaaSFirewall.sh [-h|--help]
-#:
-#: Parameters:
-#:   $1         [Optional] IPv4 address queued for removal from the allow list during node teardown
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat and exported
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/utilities/config/ExtractConfigValue.sh
-#:   - ${HOME}/utilities/config/ExtractConfigValues.sh
-#:   - ${HOME}/utilities/config/ExtractBuildStyleValues.sh
-#:   - ${HOME}/services/datastore/operations/ListFromDatastore.sh
-#:   - ${HOME}/services/server/GetServerPublicIPAddresses.sh
-#:   - ${HOME}/services/dbaas/<cloudhost>/<tool>/<engine>/list_database.sh
-#:   - ${HOME}/services/dbaas/<cloudhost>/<tool>/<engine>/update_database_firewall.sh
-#:   - External binaries: cat, echo, printf, mkdir, touch, grep, sed, awk, tr, sort, jq
-#:
-#: Exit Codes:
-#:   0          DBaaS firewall allow list evaluated and updated cleanly (or no changes required)
-#:   1          Missing /home/homedir.dat, missing context variables, unresolved DB ID, or driver failure
+#:              Parameters:
+#:              $1         [Optional] IPv4 address queued for removal from the allow list during node teardown
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat and exported
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/utilities/config/ExtractConfigValue.sh
+#:              - ${HOME}/utilities/config/ExtractConfigValues.sh
+#:              - ${HOME}/utilities/config/ExtractBuildStyleValues.sh
+#:              - ${HOME}/services/datastore/operations/ListFromDatastore.sh
+#:              - ${HOME}/services/server/GetServerPublicIPAddresses.sh
+#:              - ${HOME}/services/dbaas/<cloudhost>/<tool>/<engine>/list_database.sh
+#:              - ${HOME}/services/dbaas/<cloudhost>/<tool>/<engine>/update_database_firewall.sh
+#:              - External binaries: cat, echo, printf, mkdir, touch, grep, sed, awk, tr, sort, jq
+#:              Exit Codes:
+#:              0          DBaaS firewall allow list evaluated and updated cleanly (or no changes required)
+#:              1          Missing /home/homedir.dat, missing context variables, unresolved DB ID, or driver failure
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -42,31 +38,29 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-
-# Exit immediately if any command exits with a non-zero status
-#set -x
 set -e
 
 # Render self-extracting help documentation when -h or --help is supplied
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
+        "${GREP}" '^#:' "$0" | "${CUT}" -c 4-
         exit 0
 fi
 
 # Resolve the server toolkit root directory from /home/homedir.dat
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
         export HOME
 else
-        /bin/echo "Application root configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application root configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 if [ -z "${HOME}" ] || [ ! -d "${HOME}" ]
 then
-        /bin/echo "Error: Resolved HOME directory '${HOME}' is invalid." >&2
+        "${ECHO}" "Error: Resolved HOME directory '${HOME}' is invalid." >&2
         exit 1
 fi
 
@@ -90,7 +84,7 @@ set -e
 
 if [ -z "${TOKEN}" ] || [ -z "${BUILD_IDENTIFIER}" ] || [ -z "${REGION}" ] || [ -z "${CLOUDHOST}" ] || [ -z "${VPC_IP_RANGE}" ]
 then
-        /bin/echo "Error: Failed to fetch required context variables (TOKEN, BUILD_IDENTIFIER, REGION, CLOUDHOST, or VPC_IP_RANGE)." >&2
+        "${ECHO}" "Error: Failed to fetch required context variables (TOKEN, BUILD_IDENTIFIER, REGION, CLOUDHOST, or VPC_IP_RANGE)." >&2
         exit 1
 fi
 
@@ -102,12 +96,12 @@ case "${DATABASE_DBAAS_INSTALLATION_TYPE}" in
 esac
 
 set +e
-orchestration_tool="$("${style_extractor}" "ORCHESTRATION_TOOL" | /usr/bin/awk -F':' '{print $NF}')"
+orchestration_tool="$("${style_extractor}" "ORCHESTRATION_TOOL" | ${AWK} -F':' '{print $NF}')"
 set -e
 
 if [ -z "${orchestration_tool}" ]
 then
-        /bin/echo "Error: Failed to determine orchestration tool." >&2
+        "${ECHO}" "Error: Failed to determine orchestration tool." >&2
         exit 1
 fi
 
@@ -116,7 +110,7 @@ ip_list_file="${allowed_ips_dir}/ip_list.dat"
 
 if [ ! -d "${allowed_ips_dir}" ]
 then
-        /bin/mkdir -p "${allowed_ips_dir}"
+        "${MKDIR}" -p "${allowed_ips_dir}"
 fi
 
 multi_region_ips=""
@@ -124,18 +118,18 @@ multi_region_ips=""
 if [ "${MULTI_REGION}" = "1" ] && [ "${PRIMARY_REGION}" != "1" ]
 then
         set +e
-        multi_region_ips="$("${HOME}/services/datastore/operations/ListFromDatastore.sh" "multi-region" "dbaas_ips/*" 2>/dev/null | /usr/bin/awk -F'/' '{print $NF}')"
+        multi_region_ips="$("${HOME}/services/datastore/operations/ListFromDatastore.sh" "multi-region" "dbaas_ips/*" 2>/dev/null | ${AWK} -F'/' '{print $NF}')"
         set -e
 
-        /usr/bin/touch "${ip_list_file}"
+        "${TOUCH}" "${ip_list_file}"
 
         modified="no"
         for ip in ${multi_region_ips}
         do
                 [ -z "${ip}" ] && continue
-                if ! /bin/grep -qxF "${ip}" "${ip_list_file}"
+                if ! "${GREP}" -qxF "${ip}" "${ip_list_file}"
                 then
-                        /bin/echo "${ip}" >> "${ip_list_file}"
+                        "${ECHO}" "${ip}" >> "${ip_list_file}"
                         modified="yes"
                 fi
         done
@@ -143,35 +137,35 @@ then
         while IFS= read -r existing_ip
         do
                 [ -z "${existing_ip}" ] && continue
-                if ! printf '%s\n' ${multi_region_ips} | /bin/grep -qxF "${existing_ip}"
+                if ! printf '%s\n' ${multi_region_ips} | "${GREP}" -qxF "${existing_ip}"
                 then
-                        escaped_ip="$(printf '%s' "${existing_ip}" | /bin/sed -e 's/[\\.*^$[\]/]/\\&/g')"
-                        /bin/sed -i "/^${escaped_ip}$/d" "${ip_list_file}"
+                        escaped_ip="$(printf '%s' "${existing_ip}" | "${SED}" -e 's/[\\.*^$[\]/]/\\&/g')"
+                        "${SED}" -i "/^${escaped_ip}$/d" "${ip_list_file}"
                         modified="yes"
                 fi
         done < "${ip_list_file}"
 
         if [ "${modified}" = "no" ] && [ -z "${ip_to_delete}" ]
         then
-                /bin/echo "Success: No multi-region IP changes detected for DBaaS firewall."
+                "${ECHO}" "Success: No multi-region IP changes detected for DBaaS firewall."
                 exit 0
         fi
 fi
 
 set +e
-label="$("${config_multi_extractor}" "DATABASEDBaaSINSTALLATIONTYPE" "stripped" | /usr/bin/awk '{print $7}')"
+label="$("${config_multi_extractor}" "DATABASEDBaaSINSTALLATIONTYPE" "stripped" | ${AWK} '{print $7}')"
 set -e
 
 if [ -z "${label}" ]
 then
-        /bin/echo "Error: Failed to extract target DBaaS label." >&2
+        "${ECHO}" "Error: Failed to extract target DBaaS label." >&2
         exit 1
 fi
 
 list_script="${HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/${database_engine}/list_database.sh"
 if [ ! -x "${list_script}" ]
 then
-        /bin/echo "Error: Database listing script missing or not executable at ${list_script}." >&2
+        "${ECHO}" "Error: Database listing script missing or not executable at ${list_script}." >&2
         exit 1
 fi
 
@@ -179,7 +173,7 @@ trap 'unset LINODE_CLI_TOKEN' EXIT INT TERM
 export LINODE_CLI_TOKEN="${TOKEN}"
 
 set +e
-database_id="$("${list_script}" | /usr/bin/jq -r --arg lbl "${label}" '.[] | select(.label | contains($lbl)) | .id' | /usr/bin/head -n 1)"
+database_id="$("${list_script}" | ${JQ} -r --arg lbl "${label}" '.[] | select(.label | contains($lbl)) | .id' | "${HEAD}" -n 1)"
 set -e
 
 unset LINODE_CLI_TOKEN
@@ -187,7 +181,7 @@ trap - EXIT INT TERM
 
 if [ -z "${database_id}" ]
 then
-        /bin/echo "Error: Unable to locate DBaaS instance matching label '${label}'." >&2
+        "${ECHO}" "Error: Unable to locate DBaaS instance matching label '${label}'." >&2
         exit 1
 fi
 
@@ -206,14 +200,14 @@ ip_addresses="$(
                         continue
                 fi
                 printf '%s\n' "${ip}"
-        done | /usr/bin/sort -u | /usr/bin/tr '\n' ' ' | /bin/sed 's/[[:space:]]*$//'
+        done | "${SORT}" -u | "${TR}" '\n' ' ' | "${SED}" 's/[[:space:]]*$//'
 )"
 
 adjust_script="${HOME}/services/dbaas/${CLOUDHOST}/${orchestration_tool}/${database_engine}/update_database_firewall.sh"
 
 if [ ! -x "${adjust_script}" ]
 then
-        /bin/echo "Error: Adjustment script missing or not executable at ${adjust_script}." >&2
+        "${ECHO}" "Error: Adjustment script missing or not executable at ${adjust_script}." >&2
         exit 1
 fi
 
@@ -224,12 +218,11 @@ set -e
 
 if [ "${exit_code}" -ne 0 ]
 then
-        /bin/echo "Error: AdjustDBaaSFirewall.sh failed with exit code ${exit_code}." >&2
+        "${ECHO}" "Error: AdjustDBaaSFirewall.sh failed with exit code ${exit_code}." >&2
         exit "${exit_code}"
 fi
 
 printf '%s\n' ${ip_addresses} > "${ip_list_file}"
 
-/bin/echo "Success: DBaaS firewall allow list updated for database ${database_id}."
+"${ECHO}" "Success: DBaaS firewall allow list updated for database ${database_id}."
 exit 0
-

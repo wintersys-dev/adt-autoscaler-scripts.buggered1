@@ -2,27 +2,23 @@
 #: Name:        get_instance_ips.sh
 #: Purpose:     Retrieves and unpacks IP addressing allocation metadata for a Linode server via linode-cli.
 #: Author:      Peter Winter
-#: Date:        26/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       get_instance_ips.sh <server_id>
 #:              get_instance_ips.sh [-h|--help]
-#:
-#: Parameters:
-#:   $1         [Required] Unique numeric identifier of the target Linode server instance
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat and exported
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/utilities/config/ExtractConfigValue.sh
-#:   - /usr/local/bin/linode-cli
-#:   - External binaries: cat, echo, printf, grep, cut, jq
-#:
-#: Exit Codes:
-#:   0          Target server IP allocation JSON object printed to stdout
-#:   1          Missing /home/homedir.dat, invalid server ID, missing TOKEN/binaries, or CLI/jq error
+#:              Parameters:
+#:              $1         [Required] Unique numeric identifier of the target Linode server instance
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat and exported
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/utilities/config/ExtractConfigValue.sh
+#:              - /usr/local/bin/linode-cli
+#:              - External binaries: cat, echo, printf, grep, cut, jq
+#:              Exit Codes:
+#:              0          Target server IP allocation JSON object printed to stdout
+#:              1          Missing /home/homedir.dat, invalid server ID, missing TOKEN/binaries, or CLI/jq error
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -37,53 +33,51 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-
-# Exit immediately if any command exits with a non-zero status
-#set -x
 set -e
 
 # Render self-extracting help documentation when -h or --help is supplied
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
+        "${GREP}" '^#:' "$0" | "${CUT}" -c 4-
         exit 0
 fi
 
 # Resolve the server toolkit root directory from /home/homedir.dat
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
         export HOME
 else
-        /bin/echo "Application root configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application root configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 if [ -z "${HOME}" ] || [ ! -d "${HOME}" ]
 then
-        /bin/echo "Error: Resolved HOME directory '${HOME}' is invalid." >&2
+        "${ECHO}" "Error: Resolved HOME directory '${HOME}' is invalid." >&2
         exit 1
 fi
 
 if [ -z "${1}" ]
 then
-        /bin/echo "Error: Server ID argument is required." >&2
-        /bin/echo "Usage: ${0} <server_id>" >&2
+        "${ECHO}" "Error: Server ID argument is required." >&2
+        "${ECHO}" "Usage: ${0} <server_id>" >&2
         exit 1
 fi
 
 server_id="${1}"
 
-if ! printf '%s\n' "${server_id}" | /usr/bin/grep -Eq '^[0-9]+$'
+if ! printf '%s\n' "${server_id}" | "${GREP}" -Eq '^[0-9]+$'
 then
-        /bin/echo "Error: Invalid numeric Linode server ID '${server_id}'." >&2
+        "${ECHO}" "Error: Invalid numeric Linode server ID '${server_id}'." >&2
         exit 1
 fi
 
 extract_script="${HOME}/utilities/config/ExtractConfigValue.sh"
 if [ ! -x "${extract_script}" ]
 then
-        /bin/echo "Error: ExtractConfigValue.sh missing or not executable at ${extract_script}" >&2
+        "${ECHO}" "Error: ExtractConfigValue.sh missing or not executable at ${extract_script}" >&2
         exit 1
 fi
 
@@ -93,13 +87,13 @@ set -e
 
 if [ -z "${TOKEN}" ]
 then
-        /bin/echo "Error: Failed to fetch required context variable (TOKEN)." >&2
+        "${ECHO}" "Error: Failed to fetch required context variable (TOKEN)." >&2
         exit 1
 fi
 
 if [ ! -x /usr/local/bin/linode-cli ] || [ ! -x /usr/bin/jq ]
 then
-        /bin/echo "Error: Required binaries (/usr/local/bin/linode-cli or /usr/bin/jq) missing or not executable." >&2
+        "${ECHO}" "Error: Required binaries (/usr/local/bin/linode-cli or ${JQ}) missing or not executable." >&2
         exit 1
 fi
 
@@ -116,10 +110,9 @@ trap - EXIT INT TERM
 
 if [ "${exit_code}" -ne 0 ] || [ -z "${raw_ips}" ]
 then
-        /bin/echo "Error: linode-cli linodes ips-list failed with exit code ${exit_code}." >&2
+        "${ECHO}" "Error: linode-cli linodes ips-list failed with exit code ${exit_code}." >&2
         exit 1
 fi
 
-printf '%s\n' "${raw_ips}" | /usr/bin/jq '.[]'
+printf '%s\n' "${raw_ips}" | "${JQ}" '.[]'
 exit 0
-

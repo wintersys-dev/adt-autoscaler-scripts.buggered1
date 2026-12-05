@@ -2,27 +2,23 @@
 #: Name:        list_repository.sh
 #: Purpose:     Checks a GitHub repository state ("full", "empty", or "none") via Git CLI (public first, authenticated fallback).
 #: Author:      Peter Winter
-#: Date:        22/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       list_repository.sh <repository_name> <repository_ownername>
 #:              list_repository.sh [-h|--help]
-#:
-#: Parameters:
-#:   $1         [Required] The name/slug of the repository to inspect.
-#:   $2         [Required] The GitHub organisation or account owner name.
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/utilities/config/ExtractConfigValue.sh
-#:   - External binaries: base64, cat, cut, echo, git, grep, printf
-#:
-#: Exit Codes:
-#:   0          Repository state ("full", "empty", or "none") printed to stdout
-#:   1          Missing arguments, framework layout faults, or authentication encoding failure
+#:              Parameters:
+#:              $1         [Required] The name/slug of the repository to inspect.
+#:              $2         [Required] The GitHub organisation or account owner name.
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/utilities/config/ExtractConfigValue.sh
+#:              - External binaries: base64, cat, cut, echo, git, grep, printf
+#:              Exit Codes:
+#:              0          Repository state ("full", "empty", or "none") printed to stdout
+#:              1          Missing arguments, framework layout faults, or authentication encoding failure
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -37,28 +33,27 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-
-#set -x
 set -e
 
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
+        "${GREP}" '^#:' "$0" | "${CUT}" -c 4-
         exit 0
 fi
 
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 else
-        /bin/echo "Application framework configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application framework configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 if [ -z "${1}" ] || [ -z "${2}" ]
 then
-        /bin/echo "Error: Repository name and repository ownername arguments are required." >&2
-        /bin/echo "Usage: $0 <repository_name> <repository_ownername>" >&2
+        "${ECHO}" "Error: Repository name and repository ownername arguments are required." >&2
+        "${ECHO}" "Usage: $0 <repository_name> <repository_ownername>" >&2
         exit 1
 fi
 
@@ -72,7 +67,7 @@ export GIT_TERMINAL_PROMPT=0
 
 # 1. Attempt unauthenticated ls-remote first (works for public repositories)
 set +e
-ls_output="$(/usr/bin/git ls-remote -- "${repo_url}" 2>/dev/null)"
+ls_output="$(${GIT} ls-remote -- "${repo_url}" 2>/dev/null)"
 git_status="$?"
 set -e
 
@@ -85,13 +80,13 @@ then
 
         if [ -n "${REPOSITORY_TOKEN}" ] && [ "${REPOSITORY_TOKEN}" != "none" ]
         then
-                encoded_auth="$(/usr/bin/printf '%s' "x-access-token:${REPOSITORY_TOKEN}" | /usr/bin/base64 -w0)"
+                encoded_auth="$(${PRINTF} '%s' "x-access-token:${REPOSITORY_TOKEN}" | "${BASE64}" -w0)"
                 unset REPOSITORY_TOKEN
 
                 if [ -z "${encoded_auth}" ]
                 then
                         unset GIT_TERMINAL_PROMPT
-                        /bin/echo "Error: Failed to encode GitHub authentication header." >&2
+                        "${ECHO}" "Error: Failed to encode GitHub authentication header." >&2
                         exit 1
                 fi
 
@@ -100,7 +95,7 @@ then
                 export GIT_CONFIG_VALUE_0="Authorization: Basic ${encoded_auth}"
 
                 set +e
-                ls_output="$(/usr/bin/git ls-remote -- "${repo_url}" 2>/dev/null)"
+                ls_output="$(${GIT} ls-remote -- "${repo_url}" 2>/dev/null)"
                 git_status="$?"
                 set -e
 
@@ -114,15 +109,15 @@ unset GIT_TERMINAL_PROMPT
 
 if [ "${git_status}" -ne 0 ]
 then
-        /bin/echo "none"
+        "${ECHO}" "none"
         exit 0
 fi
 
-if /bin/echo "${ls_output}" | /bin/grep -q 'HEAD'
+if "${ECHO}" "${ls_output}" | "${GREP}" -q 'HEAD'
 then
-        /bin/echo "full"
+        "${ECHO}" "full"
 else
-        /bin/echo "empty"
+        "${ECHO}" "empty"
 fi
 
 exit 0

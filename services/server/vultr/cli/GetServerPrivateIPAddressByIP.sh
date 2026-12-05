@@ -1,11 +1,15 @@
 #!/bin/sh
-############################################################################
-# Author : Peter Winter
-# Date   : 13/06/2016
-# Description : This script gets a machine's private ip based on its public ip
-#############################################################################
+#: Name:        GetServerPrivateIPAddressByIP.sh
+#: Purpose:     Wintersys Agile Deployment Toolkit script (GetServerPrivateIPAddressByIP.sh).
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       GetServerPrivateIPAddressByIP.sh [options]
+#:              GetServerPrivateIPAddressByIP.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,15 +19,23 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-####################################################################################
-#set -x
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-export HOME="`/bin/cat /home/homedir.dat`"
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
+export HOME="$(${CAT} /home/homedir.dat)"
 
 ip="${1}"
 
-export VULTR_API_KEY="`/bin/ls ${HOME}/.config/VULTRAPIKEY:* | /usr/bin/awk -F':' '{print $NF}'`"
-id="`/usr/bin/vultr instance list -o json | /usr/bin/jq -r '.instances[] | select (.main_ip == "'${ip}'").id'`"
-/usr/bin/vultr instance get ${id} -o json | /usr/bin/jq -r '.instance.internal_ip' 
+export VULTR_API_KEY="$(${LS} ${HOME}/.config/VULTRAPIKEY:* | ${AWK} -F':' '{print $NF}')"
+id="$(${VULTR} instance list -o json | ${JQ} -r '.instances[] | select (.main_ip == "'${ip}'").id')"
+"${VULTR}" instance get ${id} -o json | "${JQ}" -r '.instance.internal_ip'

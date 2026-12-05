@@ -2,28 +2,24 @@
 #: Name:        AllowVPC.sh
 #: Purpose:     Provisions idempotent UFW rules permitting SSH, HTTP, and HTTPS access from the private VPC subnet.
 #: Author:      Peter Winter
-#: Date:        26/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       AllowVPC.sh
 #:              AllowVPC.sh [-h|--help]
-#:
-#: Parameters:
-#:   None       Reads SSHPORT and VPCIPRANGE from configuration and enforces UFW rules.
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat and exported
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/utilities/config/ExtractConfigValue.sh
-#:   - /usr/sbin/ufw
-#:   - External binaries: cat, echo, printf, grep, cut
-#:
-#: Exit Codes:
-#:   0          UFW VPC rules already present; no changes made
-#:   1          Missing /home/homedir.dat, missing config values, or UFW execution failure
-#:   10         Active UFW ruleset updated with VPC subnet rules (signals ReloadFirewall.sh)
+#:              Parameters:
+#:              None       Reads SSHPORT and VPCIPRANGE from configuration and enforces UFW rules.
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat and exported
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/utilities/config/ExtractConfigValue.sh
+#:              - /usr/sbin/ufw
+#:              - External binaries: cat, echo, printf, grep, cut
+#:              Exit Codes:
+#:              0          UFW VPC rules already present; no changes made
+#:              1          Missing /home/homedir.dat, missing config values, or UFW execution failure
+#:              10         Active UFW ruleset updated with VPC subnet rules (signals ReloadFirewall.sh)
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -38,38 +34,36 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-
-# Exit immediately if any command exits with a non-zero status
-#set -x
 set -e
 
 # Render self-extracting help documentation when -h or --help is supplied
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
+        "${GREP}" '^#:' "$0" | "${CUT}" -c 4-
         exit 0
 fi
 
 # Resolve the server toolkit root directory from /home/homedir.dat
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
         export HOME
 else
-        /bin/echo "Application framework configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application framework configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 if [ -z "${HOME}" ] || [ ! -d "${HOME}" ]
 then
-        /bin/echo "Error: Resolved HOME directory '${HOME}' is invalid." >&2
+        "${ECHO}" "Error: Resolved HOME directory '${HOME}' is invalid." >&2
         exit 1
 fi
 
 config_extractor="${HOME}/utilities/config/ExtractConfigValue.sh"
 if [ ! -x "${config_extractor}" ]
 then
-        /bin/echo "Error: ExtractConfigValue.sh missing or not executable at ${config_extractor}" >&2
+        "${ECHO}" "Error: ExtractConfigValue.sh missing or not executable at ${config_extractor}" >&2
         exit 1
 fi
 
@@ -80,27 +74,27 @@ set -e
 
 if [ -z "${VPC_IP_RANGE}" ] || [ -z "${SSH_PORT}" ]
 then
-        /bin/echo "Error: Required configuration values (VPCIPRANGE or SSHPORT) are missing." >&2
+        "${ECHO}" "Error: Required configuration values (VPCIPRANGE or SSHPORT) are missing." >&2
         exit 1
 fi
 
 if [ ! -x /usr/sbin/ufw ]
 then
-        /bin/echo "Error: /usr/sbin/ufw not found or not executable." >&2
+        "${ECHO}" "Error: ${UFW} not found or not executable." >&2
         exit 1
 fi
 
 set +e
-ufw_status="$(/usr/sbin/ufw status 2>/dev/null)"
+ufw_status="$(${UFW} status 2>/dev/null)"
 set -e
 
 updated="0"
 
 for target_port in "${SSH_PORT}" 443 80
 do
-        if ! printf '%s\n' "${ufw_status}" | /bin/grep -Eq "^${target_port}(/tcp)?[[:space:]]+ALLOW[[:space:]]+${VPC_IP_RANGE}([[:space:]]|$)"
+        if ! printf '%s\n' "${ufw_status}" | "${GREP}" -Eq "^${target_port}(/tcp)?[[:space:]]+ALLOW[[:space:]]+${VPC_IP_RANGE}([[:space:]]|$)"
         then
-                /usr/sbin/ufw allow from "${VPC_IP_RANGE}" to any port "${target_port}" >/dev/null
+                "${UFW}" allow from "${VPC_IP_RANGE}" to any port "${target_port}" >/dev/null
                 updated="1"
         fi
 done
@@ -111,4 +105,3 @@ then
 else
         exit 0
 fi
-

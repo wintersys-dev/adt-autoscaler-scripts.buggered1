@@ -1,16 +1,15 @@
 #!/bin/sh
-#####################################################################################
-# Author: Peter Winter
-# Date :  9/4/2016
-# Description: This will reset the historical filesystem update archives. This is done
-# when a new backup of the filesystem (which then becomes the new authoritative source
-# of your web application). The historical updates (additions and deletions) will be
-# baked in to the backup itself so will not need to be applied separately and a new
-# batch of historical update archives can be generated until the next backup is made
-# and becomes authoritative. 
-#####################################################################################
+#: Name:        DeleteHistoricalAdditions.sh
+#: Purpose:     This will reset the historical filesystem update archives. This is done
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       DeleteHistoricalAdditions.sh [options]
+#:              DeleteHistoricalAdditions.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -20,22 +19,30 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-####################################################################################
-#set -x
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
 
 target_directory="${1}"
 bucket_type="${2}"
 
-historical_additions="`${HOME}/services/datastore/operations/ListFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/historical/additions/additions*.tar.gz" "${target_directory}"`"
+historical_additions="$(${HOME}/services/datastore/operations/ListFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/historical/additions/additions*.tar.gz" "${target_directory}")"
 
 for addition in ${historical_additions}
 do
         ${HOME}/services/datastore/operations/DeleteFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/historical/additions/${addition}" "distributed" "${target_directory}"
 done
 
-historical_deletions="`${HOME}/services/datastore/operations/ListFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/historical/deletions/deletions*.log" "${target_directory}"`"
+historical_deletions="$(${HOME}/services/datastore/operations/ListFromDatastore.sh "${bucket_type}" "filesystem-sync/${bucket_type}/historical/deletions/deletions*.log" "${target_directory}")"
 
 for deletion in ${historical_deletions}
 do

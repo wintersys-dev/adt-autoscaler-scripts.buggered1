@@ -2,28 +2,24 @@
 #: Name:        AllowBuildMachine.sh
 #: Purpose:     Provisions idempotent iptables rules permitting SSH, HTTPS, and ICMP from the build machine.
 #: Author:      Peter Winter
-#: Date:        26/11/2026
+#: Date:        16/12/2026
 #: Version:     1.0
 #:
 #: Usage:       AllowBuildMachine.sh
 #:              AllowBuildMachine.sh [-h|--help]
-#:
-#: Parameters:
-#:   None       Reads BUILDMACHINEIP and SSHPORT from configuration and enforces iptables rules.
-#:
-#: Environment:
-#:   HOME       Resolved automatically from /home/homedir.dat and exported
-#:
-#: Dependencies:
-#:   - /home/homedir.dat
-#:   - ${HOME}/utilities/config/ExtractConfigValue.sh
-#:   - /usr/sbin/iptables
-#:   - External binaries: cat, echo, grep, cut
-#:
-#: Exit Codes:
-#:   0          Netfilter rules already present; no changes made
-#:   1          Missing /home/homedir.dat, missing config values, or iptables execution failure
-#:   10         Active iptables chains updated with build machine rules (signals ReloadFirewall.sh)
+#:              Parameters:
+#:              None       Reads BUILDMACHINEIP and SSHPORT from configuration and enforces iptables rules.
+#:              Environment:
+#:              HOME       Resolved automatically from /home/homedir.dat and exported
+#:              Dependencies:
+#:              - /home/homedir.dat
+#:              - ${HOME}/utilities/config/ExtractConfigValue.sh
+#:              - /usr/sbin/iptables
+#:              - External binaries: cat, echo, grep, cut
+#:              Exit Codes:
+#:              0          Netfilter rules already present; no changes made
+#:              1          Missing /home/homedir.dat, missing config values, or iptables execution failure
+#:              10         Active iptables chains updated with build machine rules (signals ReloadFirewall.sh)
 ###################################################################################
 # License Agreement:
 # This file is part of The Wintersys Agile Deployment Toolkit.
@@ -38,38 +34,36 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-
-# Exit immediately if any command exits with a non-zero status
-#set -x
 set -e
 
 # Render self-extracting help documentation when -h or --help is supplied
 if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /usr/bin/grep '^#:' "$0" | /usr/bin/cut -c 4-
+        "${GREP}" '^#:' "$0" | "${CUT}" -c 4-
         exit 0
 fi
 
 # Resolve the server toolkit root directory from /home/homedir.dat
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
         export HOME
 else
-        /bin/echo "Application framework configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application framework configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 if [ -z "${HOME}" ] || [ ! -d "${HOME}" ]
 then
-        /bin/echo "Error: Resolved HOME directory '${HOME}' is invalid." >&2
+        "${ECHO}" "Error: Resolved HOME directory '${HOME}' is invalid." >&2
         exit 1
 fi
 
 config_extractor="${HOME}/utilities/config/ExtractConfigValue.sh"
 if [ ! -x "${config_extractor}" ]
 then
-        /bin/echo "Error: ExtractConfigValue.sh missing or not executable at ${config_extractor}" >&2
+        "${ECHO}" "Error: ExtractConfigValue.sh missing or not executable at ${config_extractor}" >&2
         exit 1
 fi
 
@@ -80,13 +74,13 @@ set -e
 
 if [ -z "${BUILD_MACHINE_IP}" ] || [ -z "${SSH_PORT}" ]
 then
-        /bin/echo "Error: Required configuration values (BUILDMACHINEIP or SSHPORT) are missing." >&2
+        "${ECHO}" "Error: Required configuration values (BUILDMACHINEIP or SSHPORT) are missing." >&2
         exit 1
 fi
 
 if [ ! -x /usr/sbin/iptables ]
 then
-        /bin/echo "Error: /usr/sbin/iptables not found or not executable." >&2
+        "${ECHO}" "Error: ${IPTABLES} not found or not executable." >&2
         exit 1
 fi
 
@@ -94,9 +88,9 @@ updated="0"
 
 ensure_rule()
 {
-        if ! /usr/sbin/iptables -C "$@" >/dev/null 2>&1
+        if ! "${IPTABLES}" -C "$@" >/dev/null 2>&1
         then
-                /usr/sbin/iptables -A "$@"
+                "${IPTABLES}" -A "$@"
                 updated="1"
         fi
 }
@@ -113,4 +107,3 @@ then
 else
         exit 0
 fi
-

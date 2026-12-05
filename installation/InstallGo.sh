@@ -1,11 +1,15 @@
 #!/bin/sh
-######################################################################################################
-# Description: This script will install the go system
-# Author: Peter Winter
-# Date: 17/01/2017
-#######################################################################################################
+#: Name:        InstallGo.sh
+#: Purpose:     This script will install the go system
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       InstallGo.sh [options]
+#:              InstallGo.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -15,18 +19,27 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#######################################################################################################
-#######################################################################################################
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
 
-if ( [ "${1}" != "" ] )
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
+if [ "${1}" != "" ]
 then
 	buildos="${1}"
 fi
 
-if ( [ "${buildos}" = "" ] )
+if [ "${buildos}" = "" ]
 then
-	BUILDOS="`${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDOS'`"
+	BUILDOS="$(${HOME}/utilities/config/ExtractConfigValue.sh 'BUILDOS')"
 else 
 	BUILDOS="${buildos}"
 fi
@@ -34,19 +47,19 @@ fi
 manager=""
 options=""
 tail_options=""
-if ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | /usr/bin/awk -F':' '{print $NF}'`" = "apt" ] )
+if [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | ${AWK} -F':' '{print $NF}')" = "apt" ]
 then
-	manager="/usr/bin/apt"
+	manager="${APT}"
 	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | /usr/bin/awk -F':' '{print $NF}'`" = "apt-get" ] )
+elif [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | ${AWK} -F':' '{print $NF}')" = "apt-get" ]
 then
-	manager="/usr/bin/apt-get"
+	manager="${APT_GET}"
 	options="-o DPkg::Lock::Timeout=-1 -o Dpkg::Use-Pty=0 -qq -y"
-elif ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | /usr/bin/awk -F':' '{print $NF}'`" = "nala" ] )
+elif [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | ${AWK} -F':' '{print $NF}')" = "nala" ]
 then
 	manager="${HOME}/installation/nala_wrapper.sh"
 	tail_options="-y"
-elif ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | /usr/bin/awk -F':' '{print $NF}'`" = "aptitude" ] )
+elif [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "PACKAGEMANAGER" | ${AWK} -F':' '{print $NF}')" = "aptitude" ]
 then
         manager="${HOME}/installation/aptitude_wrapper.sh"
         options="-y -o Dpkg::Options::='--force-confdef' -o Dpkg::Options::='--force-confold'"
@@ -56,50 +69,49 @@ export DEBIAN_FRONTEND=noninteractive
 install_command="${manager} ${options} install " 
 
 count="0"
-while ( [ ! -f /usr/bin/go ] && [ "${count}" -lt "5" ] )
+while [ ! -f /usr/bin/go ] && [ "${count}" -lt "5" ]
 do
-	if ( [ "${manager}" != "" ] )
+	if [ "${manager}" != "" ]
 	then
-		if ( [ "${BUILDOS}" = "ubuntu" ] )
+		if [ "${BUILDOS}" = "ubuntu" ]
 		then
-			if ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "GO" | /usr/bin/awk -F':' '{print $NF}'`" = "repo" ] )
+			if [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "GO" | ${AWK} -F':' '{print $NF}')" = "repo" ]
 			then
 				eval ${install_command} golang-go
-			elif ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "GO" | /usr/bin/awk -F':' '{print $NF}'`" = "binary" ] )
+			elif [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "GO" | ${AWK} -F':' '{print $NF}')" = "binary" ]
 			then
-				version="`/usr/bin/curl https://go.dev/dl/?mode=json | /usr/bin/jq -r '.[0].version' | /bin/sed 's/go//g'1`"           
-        		/usr/bin/wget -4 -c https://dl.google.com/go/go${version}.linux-amd64.tar.gz -O - | /usr/bin/tar -xz -C /usr/local  
+				version="$(${CURL} https://go.dev/dl/?mode=json | ${JQ} -r '.[0].version' | "${SED}" 's/go//g'1)"           
+        		"${WGET}" -4 -c https://dl.google.com/go/go${version}.linux-amd64.tar.gz -O - | "${TAR}" -xz -C /usr/local  
 
-				if ( [ ! -L /usr/bin/go ] )										
+				if [ ! -L /usr/bin/go ]
 				then													
-					/usr/bin/ln -s /usr/local/go/bin/go /usr/bin/go 					
+					"${LN}" -s /usr/local/go/bin/go "${GO}" 					
 				fi
 			fi
 		fi
-		if ( [ "${BUILDOS}" = "debian" ] )
+		if [ "${BUILDOS}" = "debian" ]
 		then
-			if ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "GO" | /usr/bin/awk -F':' '{print $NF}'`" = "repo" ] )
+			if [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "GO" | ${AWK} -F':' '{print $NF}')" = "repo" ]
 			then
 				eval ${install_command} golang-go
-			elif ( [ "`${HOME}/utilities/config/ExtractBuildStyleValues.sh "GO" | /usr/bin/awk -F':' '{print $NF}'`" = "binary" ] )
+			elif [ "$(${HOME}/utilities/config/ExtractBuildStyleValues.sh "GO" | ${AWK} -F':' '{print $NF}')" = "binary" ]
 			then
-				version="`/usr/bin/curl https://go.dev/dl/?mode=json | /usr/bin/jq -r '.[0].version' | /bin/sed 's/go//g'1`"           
-        		/usr/bin/wget -4 -c https://dl.google.com/go/go${version}.linux-amd64.tar.gz -O - | /usr/bin/tar -xz -C /usr/local  
+				version="$(${CURL} https://go.dev/dl/?mode=json | ${JQ} -r '.[0].version' | "${SED}" 's/go//g'1)"           
+        		"${WGET}" -4 -c https://dl.google.com/go/go${version}.linux-amd64.tar.gz -O - | "${TAR}" -xz -C /usr/local  
 
-				if ( [ ! -L /usr/bin/go ] )										
+				if [ ! -L /usr/bin/go ]
 				then													
-					/usr/bin/ln -s /usr/local/go/bin/go /usr/bin/go 						
+					"${LN}" -s /usr/local/go/bin/go "${GO}" 						
 				fi
 			fi
 		fi
 	fi
-	count="`/usr/bin/expr ${count} + 1`"
+	count="$((count + 1))"
 done
 
-if ( [ ! -x /usr/bin/go ] && [ "${count}" = "5" ] )
+if [ ! -x /usr/bin/go ] && [ "${count}" = "5" ]
 then
 	${HOME}/services/email/SendEmail.sh "INSTALLATION ERROR GO" "I believe that go hasn't installed correctly, please investigate" "ERROR"
 else
-	/bin/touch ${HOME}/runtime/installedsoftware/InstallGo.sh			
+	"${TOUCH}" ${HOME}/runtime/installedsoftware/InstallGo.sh			
 fi
-

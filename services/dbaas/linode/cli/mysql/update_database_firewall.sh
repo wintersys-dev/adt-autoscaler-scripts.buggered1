@@ -1,36 +1,15 @@
 #!/bin/sh
+#: Name:        update_database_firewall.sh
+#: Purpose:     Wintersys Agile Deployment Toolkit script (update_database_firewall.sh).
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       update_database_firewall.sh [options]
+#:              update_database_firewall.sh [-h|--help]
 ###################################################################################
-# @file        update_database_firewall.sh
-# @brief       Updates the allow list configuration for a managed Linode MySQL database.
-# @author      Peter Winter
-# @date        12/11/2026
-# @version     1.0
-#
-# @details     This script extracts the required infrastructure authentication tokens,
-#              validates the target database identity and allow-list parameters, and
-#              invokes the provider CLI client under a strict status monitoring block
-#              to cleanly apply updated access rules to the designated MySQL instance.
-#
-# @param       $1  [Required] The unique numerical or textual identifier of the target database.
-# @param       $2  [Required] The allow-list configuration string or JSON payload for the database.
-#
-# @env         HOME          Path to the toolkit core framework layout directory.
-#
-# @dependencies
-#              - /home/homedir.dat configuration file tracking the active framework layout.
-#              - external dependencies: cat, echo, linode-cli
-#
-# @security    
-#              - Hardens system-owned paths (/bin, /usr/local/bin) to eliminate executable hijack vectors.
-#              - Quotes variable interpolations thoroughly to trap space-injection hazards.
-#              - Restricts authorization lifetime by unsetting credentials immediately post-execution.
-#
-# @exit        0  Success: Target MySQL database allow list updated cleanly.
-# @exit        *  Failure: Missing arguments, unreadable base paths, or cascading 
-#                 exit failures bubbling up from the provider API client.
-##################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
@@ -42,21 +21,27 @@
 # You should have received a copy of the GNU General Public License
 # along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
 ####################################################################################
-#set -x
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
+then
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
+fi
+
 set -e
 
 if [ -r /home/homedir.dat ]
 then
-        HOME="$(/bin/cat /home/homedir.dat)"
+        HOME="$(${CAT} /home/homedir.dat)"
+[ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
 else
-        /bin/echo "Application root configuration file missing at /home/homedir.dat" >&2
+        "${ECHO}" "Application root configuration file missing at /home/homedir.dat" >&2
         exit 1
 fi
 
 if [ -z "${1}" ] || [ -z "${2}" ] 
 then
-        /bin/echo "Error: database_id and allow_list are required." >&2
-        /bin/echo "Usage: $0  <database_id> <allow_list>" >&2
+        "${ECHO}" "Error: database_id and allow_list are required." >&2
+        "${ECHO}" "Usage: $0  <database_id> <allow_list>" >&2
         exit 1
 fi
 
@@ -89,7 +74,7 @@ set -- "$@" --allow_list "${VPC_IP_RANGE}"
 
 if  [ -z "${TOKEN}" ]
 then
-        /bin/echo "Error: Failed to fetch required context variables (TOKEN)."  >&2
+        "${ECHO}" "Error: Failed to fetch required context variables (TOKEN)."  >&2
         exit 1
 fi
 
@@ -106,10 +91,9 @@ unset LINODE_CLI_TOKEN
 
 if [ "${exit_code}" -ne 0 ]
 then
-        /bin/echo "Error: linode-cli databases mysql-update failed with exit code ${exit_code}." >&2
+        "${ECHO}" "Error: linode-cli databases mysql-update failed with exit code ${exit_code}." >&2
         exit "${exit_code}"
 fi
 
-/bin/echo "Success: Linode Database MySQL Update for ${database_id} applied correctly."
+"${ECHO}" "Success: Linode Database MySQL Update for ${database_id} applied correctly."
 exit 0
-

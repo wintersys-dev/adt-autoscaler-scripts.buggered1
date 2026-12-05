@@ -1,65 +1,72 @@
 #!/bin/sh
-###################################################################################################
-# Description: This script will take an ip address as a parameter and using the AddRecord.sh script
-# from the system adds the ip address to the DNS service provider.
-# It checks that the record doesn't already exist with the DNS provider before it is added and also
-# removes any possibility of the machine to which the IP address belongs being a potentially stalled 
-# build - it can't be, because we are satisfied that the IP address needs to be added 
-# Author: Peter Winter
-# Date: 12/01/2017
-######################################################################################################
+#: Name:        AddIPToDNS.sh
+#: Purpose:     This script will take an ip address as a parameter and using the AddRecord.sh script
+#: Author:      Peter Winter
+#: Date:        16/12/2026
+#: Version:     1.0
+#:
+#: Usage:       AddIPToDNS.sh [options]
+#:              AddIPToDNS.sh [-h|--help]
+###################################################################################
 # License Agreement:
-# This file is part of The Agile Deployment Toolkit.
+# This file is part of The Wintersys Agile Deployment Toolkit.
 # The Agile Deployment Toolkit is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
-# the Free Software Fou.logion, either version 3 of the License, or
+# the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 # The Agile Deployment Toolkit is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with The Agile Deployment Toolkit.  If not, see <http://www.gnu.org/licenses/>.
-#######################################################################################################
-#######################################################################################################
-#set -x
-
-if ( [ ! -d ${HOME}/logs/add_ip_to_dns ] )
+# along with The Agile Deployment Toolkit.  If not, see <http://gnu.org>.
+####################################################################################
+if [ "${1}" = "-h" ] || [ "${1}" = "--help" ]
 then
-        /bin/mkdir -p ${HOME}/logs/add_ip_to_dns 
+        grep '^#:' "$0" | cut -c 4-
+        exit 0
 fi
 
-log_file="ip_out_`/bin/date | /bin/sed 's/ //g'`"
-err_file="ip_err_`/bin/date | /bin/sed 's/ //g'`"
+if [ -r /home/homedir.dat ]; then
+        HOME="$(cat /home/homedir.dat)"
+        [ -r "${HOME}/utilities/config/Environment.sh" ] && . "${HOME}/utilities/config/Environment.sh"
+fi
+
+if [ ! -d ${HOME}/logs/add_ip_to_dns ]
+then
+        "${MKDIR}" -p ${HOME}/logs/add_ip_to_dns 
+fi
+
+log_file="ip_out_$(${DATE} | ${SED} 's/ //g')"
+err_file="ip_err_$(${DATE} | ${SED} 's/ //g')"
 
 exec 1>>${HOME}/logs/add_ip_to_dns/${log_file}
 exec 2>>${HOME}/logs/add_ip_to_dns/${err_file}
 
-WEBSITE_URL="`${HOME}/utilities/config/ExtractConfigValue.sh 'WEBSITEURL'`"
-DNS_CHOICE="`${HOME}/utilities/config/ExtractConfigValue.sh 'DNSCHOICE'`"
-DNS_SECURITY_KEY="`${HOME}/utilities/config/ExtractConfigValues.sh 'DNSSECURITYKEY' stripped | /bin/sed 's/ /:/g'`"
-DNS_USERNAME="`${HOME}/utilities/config/ExtractConfigValue.sh 'DNSUSERNAME'`"
-CLOUDHOST="`${HOME}/utilities/config/ExtractConfigValue.sh 'CLOUDHOST'`"
+WEBSITE_URL="$(${HOME}/utilities/config/ExtractConfigValue.sh 'WEBSITEURL')"
+DNS_CHOICE="$(${HOME}/utilities/config/ExtractConfigValue.sh 'DNSCHOICE')"
+DNS_SECURITY_KEY="$(${HOME}/utilities/config/ExtractConfigValues.sh 'DNSSECURITYKEY' stripped | "${SED}" 's/ /:/g')"
+DNS_USERNAME="$(${HOME}/utilities/config/ExtractConfigValue.sh 'DNSUSERNAME')"
+CLOUDHOST="$(${HOME}/utilities/config/ExtractConfigValue.sh 'CLOUDHOST')"
 
-if ( [ "`${HOME}/services/datastore/config/wrapper/ListFromDatastore.sh "config" "INSTALLED_SUCCESSFULLY"`" = "" ] )
+if [ "$(${HOME}/services/datastore/config/wrapper/ListFromDatastore.sh "config" "INSTALLED_SUCCESSFULLY")" = "" ]
 then
 	exit
 fi
 
 #Get the ip address which has been passed as a parameter and check it
 ip="${1}"
-ipcheck="`${HOME}/services/server/GetServerPrivateIPAddressByPublicIPAddress.sh ${ip}`"
+ipcheck="$(${HOME}/services/server/GetServerPrivateIPAddressByPublicIPAddress.sh ${ip})"
 
 #If the ip address checks out we can begin the process of adding it
-if ( [ "${ipcheck}" != "" ] )
+if [ "${ipcheck}" != "" ]
 then
 	#Add the ip address to the DNS provider. Once this is done, the webserver should be online then.
-	#zonename="`/bin/echo ${WEBSITE_URL} | /usr/bin/awk -F'.' '{$1=""}1' | /bin/sed 's/^ //g' | /bin/sed 's/ /./g'`"
-	#zoneid="`${HOME}/services/dns/GetZoneID.sh "${zonename}" "${DNS_USERNAME}" "${DNS_SECURITY_KEY}" "${DNS_CHOICE}"`"
-	if ( [ "`${HOME}/services/dns/GetRecordID.sh "${WEBSITE_URL}" "${ip}"`" != "" ] )
+	#zonename="$(/bin/echo ${WEBSITE_URL} | /usr/bin/awk -F'.' '{$1=""}1' | /bin/sed 's/^ //g' | /bin/sed 's/ /./g')"
+	#zoneid="$(${HOME}/services/dns/GetZoneID.sh "${zonename}" "${DNS_USERNAME}" "${DNS_SECURITY_KEY}" "${DNS_CHOICE}")"
+	if [ "$(${HOME}/services/dns/GetRecordID.sh "${WEBSITE_URL}" "${ip}")" != "" ]
 	then    
 		${HOME}/services/dns/DeleteRecordByIP.sh "${WEBSITE_URL}" "${ip}"
 	fi
 	${HOME}/services/dns/AddRecord.sh "${WEBSITE_URL}" "${ip}"
 fi
-
